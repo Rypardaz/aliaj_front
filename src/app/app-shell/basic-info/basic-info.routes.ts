@@ -146,7 +146,7 @@ export const BASIC_INFO_ROUTES: Routes = [
       { path: 'pmis/project-dossier/edit/:guid', component: ProjectDossierOpsComponent },
 
       { path: 'pmis/tender-inquiry', component: ProjectDossierComponent },
-      { path: 'pmis/tender-inquiry/ops/:guid', component: TenderInquiryOpsComponent }
+      { path: 'pmis/tender-inquiry/edit/:guid', component: TenderInquiryOpsComponent }
 
     ]
   }

@@ -1,58 +1,53 @@
-import { finalize } from 'rxjs'
 import { NgSelectModule } from '@ng-select/ng-select'
-import { ActivatedRoute, Router } from '@angular/router'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { TenderInquiryCommand } from './tender-inquiry-command'
+import { ProjectDossierService } from '../project-dossier.service'
 import { ListItemService } from '../../list-item/list-item.service'
 import { ComboBase } from '../../../framework-components/combo-base'
 import { Component, DestroyRef, inject, OnInit } from '@angular/core'
-import { ProjectTypeModel } from '../../project-type/project-type-model'
-import { TaskMasterService } from '../../task-master/task-master.service'
-import { ProjectTypeService } from '../../project-type/project-type.service'
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms'
-import { BreadcrumbService } from 'src/app/app-shell/framework-services/breadcrumb.service'
-import { NotificationService } from 'src/app/app-shell/framework-services/notification.service'
 import { LabelIconButtonComponent } from '../../../framework-components/custom-buttons/label-icon-button.component'
 import { CustomInputComponent } from '../../../framework-components/custom-controls/custom-input/custom-input.component'
-import { ProjectDossierService } from '../project-dossier.service'
+import { AppSharedDataComponent } from 'src/app/app-shell/framework-components/app-shared-data/app-shared-data.component'
+import { CommonModule } from '@angular/common'
+import { CurrencyMaskModule } from "ng2-currency-mask";
 
-type LookupName = 'saleDepartments' | 'applicationTypes' | 'inquiryResults' | 'lossReasons'
+type LookupName = 'inquiryResults' | 'lossReasons'
 
 @Component({
   selector: 'app-tender-inquiry-ops',
   templateUrl: './tender-inquiry-ops.component.html',
-  imports: [ReactiveFormsModule, NgSelectModule, CustomInputComponent, LabelIconButtonComponent]
+  imports: [
+    ReactiveFormsModule,
+    NgSelectModule,
+    CustomInputComponent,
+    LabelIconButtonComponent,
+    CommonModule,
+    CurrencyMaskModule
+  ]
 })
-export class TenderInquiryOpsComponent implements OnInit {
+export class TenderInquiryOpsComponent extends AppSharedDataComponent implements OnInit {
   guid: string | null = null
-  isSaving = false
-  isLoading = false
   inquiryResults: ComboBase[] = []
   lossReasons: ComboBase[] = []
 
   private readonly lookupGroupIds: Record<LookupName, string> = {
-    saleDepartments: '16',
-    applicationTypes: '17',
     inquiryResults: '18',
     lossReasons: '19'
   }
 
-  private readonly router = inject(Router)
   private readonly fb = inject(FormBuilder)
   private readonly destroyRef = inject(DestroyRef)
-  private readonly activatedRoute = inject(ActivatedRoute)
   private readonly listItemService = inject(ListItemService)
-  private readonly breadcrumbService = inject(BreadcrumbService)
-  private readonly notificationService = inject(NotificationService)
   private readonly projectDossierService = inject(ProjectDossierService)
 
-  readonly form = this.fb.group({
+  form = this.fb.group({
     guid: [''],
     projectCode: ['', Validators.required],
-    saleDepartmentGuid: ['', Validators.required],
-    taskMasterGuid: ['', Validators.required],
-    applicationTypeGuid: ['', Validators.required],
-    projectTypeGuid: ['', Validators.required],
+    saleDepartmentName: ['', Validators.required],
+    taskMasterName: ['', Validators.required],
+    applicationTypeName: ['', Validators.required],
+    projectTypeName: ['', Validators.required],
     description: [''],
     no: [''],
     documentReceivedDate: [''],
@@ -70,11 +65,13 @@ export class TenderInquiryOpsComponent implements OnInit {
     return this.inquiryResults.find(item => item.guid === this.form.controls.inquiryResultGuid.value)?.title.trim() === 'باخت'
   }
 
-  ngOnInit(): void {
+  override async ngOnInit() {
+    await super.ngOnInit()
+
     this.breadcrumbService.reset()
     this.breadcrumbService.setTitle('فرم استعلام / مناقصه')
 
-  
+
     for (const name of Object.keys(this.lookupGroupIds) as LookupName[]) {
       this.listItemService.getForCombo<ComboBase[]>(this.lookupGroupIds[name])
         .pipe(takeUntilDestroyed(this.destroyRef))
@@ -90,9 +87,9 @@ export class TenderInquiryOpsComponent implements OnInit {
 
     this.activatedRoute.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(params => {
+      .subscribe(async (params) => {
         this.guid = params.get('guid')
-        if (this.guid) this.getForEdit()
+        if (this.guid) await this.getForEdit()
       })
   }
 
@@ -104,51 +101,29 @@ export class TenderInquiryOpsComponent implements OnInit {
     }
   }
 
-  getForEdit(): void {
-    this.isLoading = true
-    this.projectDossierService.getForEdit<TenderInquiryCommand>(this.guid)
-      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isLoading = false))
-      .subscribe(data => {
-        this.form.patchValue({ ...data, guid: this.guid })
-        this.updateLossFields()
-        this.form.markAsPristine()
-      })
+  async getForEdit() {
+    const result = await this.executeWithLoading(this.projectDossierService.getForEdit<TenderInquiryCommand>(this.guid))
+    this.form.patchValue(result)
+    this.updateLossFields()
+    this.form.markAsPristine()
   }
 
-  submit(action: 1 | 2): void {
-    if (this.isSaving || this.isLoading) return
-    this.form.markAllAsTouched()
-    if (this.form.invalid) {
-      this.notificationService.error('لطفاً اطلاعات فرم را به‌درستی تکمیل کنید.')
-      return
-    }
-
+  async submit() {
     const command: TenderInquiryCommand = {
       ...this.form.getRawValue(),
-      guid: this.guid ?? '',
       lossReasonGuid: this.isLoss ? this.form.controls.lossReasonGuid.value : null,
       winner: this.isLoss ? this.form.controls.winner.value : '',
       winningAmount: this.isLoss ? this.form.controls.winningAmount.value : null
     }
 
-    this.isSaving = true
-    const request = this.projectDossierService.editInquiryInformation(command)
+    await this.executeWithLoading(this.projectDossierService.editInquiryInformation(command))
+    this.notificationService.succeded()
 
-    request.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isSaving = false))
-      .subscribe(guid => {
-        this.notificationService.succeded()
-        this.form.markAsPristine()
-        if (action === 1) {
-          this.navigateToList()
-        } else if (this.guid) {
-          this.getForEdit()
-        } else {
-          this.router.navigateByUrl(`/basic-info/pmis/tender-inquiry/edit/${guid}`)
-        }
-      })
+    this.form.markAsPristine()
+    this.router.navigateByUrl(`/basic-info/pmis/tender-inquiry/edit/${this.guid}`)
   }
 
   navigateToList(): void {
-    this.router.navigateByUrl('/basic-info/pmis/tender-inquiry/list')
+    this.router.navigateByUrl('/basic-info/pmis/tender-inquiry')
   }
 }

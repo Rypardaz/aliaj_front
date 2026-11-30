@@ -1,9 +1,10 @@
 import { UUID } from "angular2-uuid"
-import * as moment from "jalali-moment";
+import moment from "jalali-moment";
 import { FormGroup } from "@angular/forms";
 declare var $: any;
 
 export const noImagePath = "../../../../../assets/images/noimage.png";
+export const currencyMastDefaultOptions = { prefix: '', thousands: ',', precision: 0, allowNegative: false }
 
 export var sessions = [
     { id: 1, name: "بهار", miladi: 'Spring' },

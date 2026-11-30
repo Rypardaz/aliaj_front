@@ -73,6 +73,11 @@ export class EditDeleteCellRenderer implements ICellRendererAngularComp {
   }
 
   btnEditClicked() {
+    if (this.params.customEdit) {
+      this.params.context.componentParent.navigateToOps(this.params.data.guid)
+      return
+    }
+
     if (this.params.editInModal) {
       this.params.context
         .componentParent

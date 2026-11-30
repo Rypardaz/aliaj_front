@@ -30,6 +30,7 @@
     "jalali-moment": "^3.3.11",
     "jalali-ts": "^2.0.5",
     "jquery": "^3.6.0",
+    "ng2-currency-mask": "^13.0.3",
     "ngx-mask": "21.1.0",
     "ngx-papaparse": "^8.0.0",
     "ngx-toastr": "20.0.5",

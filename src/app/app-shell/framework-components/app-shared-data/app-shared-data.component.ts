@@ -6,6 +6,7 @@ import { BehaviorSubject, firstValueFrom, Observable } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreadcrumbService } from '../../framework-services/breadcrumb.service';
 import { NotificationService } from '../../framework-services/notification.service';
+import { currencyMastDefaultOptions } from '../constants';
 declare var $: any;
 
 @Component({
@@ -17,6 +18,7 @@ export class AppSharedDataComponent implements OnInit {
   loading$ = new BehaviorSubject(false)
 
   SomeGlobalSetting;
+  currencyOptions = currencyMastDefaultOptions
 
   readonly router = inject(Router)
   readonly activatedRoute = inject(ActivatedRoute)

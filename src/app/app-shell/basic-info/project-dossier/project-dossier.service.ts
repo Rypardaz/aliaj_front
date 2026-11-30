@@ -13,6 +13,6 @@ export class ProjectDossierService extends ServiceBase {
 
   editInquiryInformation(searchModel) {
     const path = `${this.baseUrl}/EditInquiryInformation`
-    return this.httpService.put(path, searchModel)
+    return this.httpService.post(path, searchModel)
   }
 }

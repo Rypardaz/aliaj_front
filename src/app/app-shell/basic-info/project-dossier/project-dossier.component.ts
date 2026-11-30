@@ -36,6 +36,7 @@ export class ProjectDossierComponent extends ModalFormBaseComponent<ProjectDossi
           deletePermission: "",
           hasActiveMode: false,
           hasEditMode: true,
+          customEdit: true,
           hasDeleteMode: true,
           editUrl: '/basic-info/pmis/project-dossier/edit'
         },
@@ -70,9 +71,14 @@ export class ProjectDossierComponent extends ModalFormBaseComponent<ProjectDossi
   }
 
   navigateToOps(guid = null) {
-    const path = guid
-      ? `/basic-info/pmis/project-dossier/edit/${guid}`
-      : '/basic-info/pmis/project-dossier/create'
+    let path = '/basic-info/pmis/project-dossier/'
+
+    if (!guid)
+      path = 'create'
+    else {
+      const routeParam = this.activatedRoute.snapshot.url[1].path
+      path = `/basic-info/pmis/${routeParam}/edit/${guid}`
+    }
 
     this.router.navigateByUrl(path)
   }
