@@ -15,4 +15,9 @@ export class ProjectDossierService extends ServiceBase {
     const path = `${this.baseUrl}/EditInquiryInformation`
     return this.httpService.post(path, searchModel)
   }
+
+  editContractInformation(searchModel) {
+    const path = `${this.baseUrl}/EditContractInformation`
+    return this.httpService.post(path, searchModel)
+  }
 }

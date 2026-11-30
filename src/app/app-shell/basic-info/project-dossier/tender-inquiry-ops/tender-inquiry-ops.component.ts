@@ -2,6 +2,7 @@ import { NgSelectModule } from '@ng-select/ng-select'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { TenderInquiryCommand } from './tender-inquiry-command'
 import { ProjectDossierService } from '../project-dossier.service'
+import { ProjectDetailsCardComponent } from '../project-details-card/project-details-card.component'
 import { ListItemService } from '../../list-item/list-item.service'
 import { ComboBase } from '../../../framework-components/combo-base'
 import { Component, DestroyRef, inject, OnInit } from '@angular/core'
@@ -21,6 +22,7 @@ type LookupName = 'inquiryResults' | 'lossReasons'
     ReactiveFormsModule,
     NgSelectModule,
     CustomInputComponent,
+    ProjectDetailsCardComponent,
     LabelIconButtonComponent,
     CommonModule,
     CurrencyMaskModule

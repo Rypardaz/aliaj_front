@@ -49,6 +49,7 @@ import { MaterialComponent } from './material/material.component'
 import { ProjectDossierComponent } from './project-dossier/project-dossier.component'
 import { ProjectDossierOpsComponent } from './project-dossier/project-dissier-ops/project-dossier-ops.component'
 import { TenderInquiryOpsComponent } from './project-dossier/tender-inquiry-ops/tender-inquiry-ops.component'
+import { ContractInfoOpsComponent } from './project-dossier/contract-info-ops/contract-info-ops.component'
 
 export const BASIC_INFO_ROUTES: Routes = [
   {
@@ -146,7 +147,10 @@ export const BASIC_INFO_ROUTES: Routes = [
       { path: 'pmis/project-dossier/edit/:guid', component: ProjectDossierOpsComponent },
 
       { path: 'pmis/tender-inquiry', component: ProjectDossierComponent },
-      { path: 'pmis/tender-inquiry/edit/:guid', component: TenderInquiryOpsComponent }
+      { path: 'pmis/tender-inquiry/edit/:guid', component: TenderInquiryOpsComponent },
+
+      { path: 'pmis/contract-info', component: ProjectDossierComponent },
+      { path: 'pmis/contract-info/edit/:guid', component: ContractInfoOpsComponent }
 
     ]
   }
