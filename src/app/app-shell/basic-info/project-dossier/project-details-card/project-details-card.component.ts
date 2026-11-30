@@ -1,26 +1,30 @@
 import { Component, input } from '@angular/core'
-import { FormControl, ReactiveFormsModule } from '@angular/forms'
-import { CustomInputComponent } from '../../../framework-components/custom-controls/custom-input/custom-input.component'
 
-type ProjectDetailsControls = {
-  projectCode: FormControl<string | null>
-  saleDepartmentName: FormControl<string | null>
-  taskMasterName: FormControl<string | null>
-  applicationTypeName: FormControl<string | null>
-  projectTypeName: FormControl<string | null>
-  description: FormControl<string | null>
+export type ProjectDetails = {
+  projectCode: string
+  saleDepartmentName: string
+  taskMasterName: string
+  applicationTypeName: string
+  projectTypeName: string
+  description: string
 }
 
 @Component({
   selector: 'app-project-details-card',
-  imports: [ReactiveFormsModule, CustomInputComponent],
   templateUrl: './project-details-card.component.html',
   host: { class: 'card' }
 })
 export class ProjectDetailsCardComponent {
   private static nextId = 0
 
-  readonly controls = input.required<ProjectDetailsControls>()
+  readonly details = input.required<ProjectDetails>()
 
   protected readonly fieldIdPrefix = `project-details-${ProjectDetailsCardComponent.nextId++}`
+  protected readonly fields = [
+    { name: 'projectCode', label: 'شماره پروژه (کد پروژه)' },
+    { name: 'saleDepartmentName', label: 'واحد فروش' },
+    { name: 'taskMasterName', label: 'کارفرما' },
+    { name: 'applicationTypeName', label: 'نوع اپلیکیشن' },
+    { name: 'projectTypeName', label: 'نوع پروژه' }
+  ] as const
 }

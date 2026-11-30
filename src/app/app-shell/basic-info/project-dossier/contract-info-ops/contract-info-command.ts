@@ -1,13 +1,8 @@
 export type ContractInfoCommand = {
     guid: string
-    no: string
-    documentReceivedDate: string
-    submissionDeadline: string
-    guaranteeReceivedDate: string
-    inquirySentDate: string
-    quotedAmount: number | null
-    inquiryResultGuid: string | null
-    lossReasonGuid: string | null
-    winner: string
-    winningAmount: number | null
+    contractDate: string
+    contractAmount: number | null
+    downPaymentPercentage: number | null
+    contractDeliveryDate: string
+    employerNotificationDate: string
 }

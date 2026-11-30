@@ -1,47 +1,59 @@
+@if (projectDetails; as details) {
+  <app-project-details-card [details]="details" />
+}
+
 <form [formGroup]="form" id="submitForm" (ngSubmit)="submit()">
-
-  <app-project-details-card [controls]="form.controls" />
-
   <div class="card">
     <div class="card-header">اطلاعات قرارداد</div>
     <div class="card-body p-2">
       <div class="row">
-        <custom-input label="شماره استعلام / مناقصه" formControlName="no" identity="no" size="col-4"
-          placeholder="شماره استعلام / مناقصه">
-        </custom-input>
-
-        <custom-input type="date" label="تاریخ دریافت اسناد مناقصه/استعلام" formControlName="documentReceivedDate"
-          identity="documentReceivedDate" size="col-4" placeholder="روز / ماه / سال">
-        </custom-input>
-
-        <custom-input type="date" label="مهلت ارسال" formControlName="submissionDeadline" identity="submissionDeadline"
+        <custom-input type="date" label="تاریخ قرارداد" formControlName="contractDate" identity="contractDate"
           size="col-4" placeholder="روز / ماه / سال">
-        </custom-input>
-
-        <custom-input type="date" label="تاریخ دریافت ضمانت‌نامه" formControlName="guaranteeReceivedDate"
-          identity="guaranteeReceivedDate" size="col-4" placeholder="روز / ماه / سال">
-        </custom-input>
-
-        <custom-input type="date" label="تاریخ ارسال استعلام" formControlName="inquirySentDate"
-          identity="inquirySentDate" size="col-4" placeholder="روز / ماه / سال">
         </custom-input>
 
         <div class="col-12 col-md-6 col-xl-4">
           <div class="mt-1 mb-1">
-            <label class="sr-only" for="quotedAmount">مبلغ اعلامی</label>
             <div class="input-group">
               <div class="input-group-prepend">
-                <div class="input-group-text">مبلغ اعلامی</div>
+                <label class="input-group-text" for="contractAmount">مبلغ قرارداد</label>
               </div>
-              <input type="text" id="quotedAmount" formControlName="quotedAmount" class="form-control" step="1"
+              <input type="text" id="contractAmount" formControlName="contractAmount" class="form-control"
                 placeholder="۰" currencyMask [options]="currencyOptions">
               <span class="input-group-text">ریال</span>
             </div>
-            @if (form.get('quotedAmount').invalid && form.get('quotedAmount').touched) {
-            <div class="text-danger mt-1">مبلغ باید یک عدد صحیح و غیرمنفی باشد.</div>
+            @if (form.controls.contractAmount.touched) {
+              @if (form.controls.contractAmount.hasError('max')) {
+                <div class="text-danger mt-1">مبلغ قرارداد بیش از حد مجاز است.</div>
+              } @else if (form.controls.contractAmount.invalid) {
+                <div class="text-danger mt-1">مبلغ قرارداد باید عدد صحیح و غیرمنفی باشد.</div>
+              }
             }
           </div>
         </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="mt-1 mb-1">
+            <div class="input-group">
+              <div class="input-group-prepend">
+                <label class="input-group-text" for="downPaymentPercentage">درصد پیش‌پرداخت</label>
+              </div>
+              <input type="number" id="downPaymentPercentage" formControlName="downPaymentPercentage"
+                class="form-control" step="1" placeholder="۰">
+              <span class="input-group-text">٪</span>
+            </div>
+            @if (form.controls.downPaymentPercentage.invalid && form.controls.downPaymentPercentage.touched) {
+              <div class="text-danger mt-1">درصد پیش‌پرداخت باید عدد صحیح و در محدوده مجاز باشد.</div>
+            }
+          </div>
+        </div>
+
+        <custom-input type="date" label="تاریخ تحویل در قرارداد" formControlName="contractDeliveryDate"
+          identity="contractDeliveryDate" size="col-4" placeholder="روز / ماه / سال">
+        </custom-input>
+
+        <custom-input type="date" label="تاریخ ابلاغ کارفرما" formControlName="employerNotificationDate"
+          identity="employerNotificationDate" size="col-4" placeholder="روز / ماه / سال">
+        </custom-input>
       </div>
     </div>
   </div>
@@ -49,8 +61,8 @@
   <div class="card">
     <div class="card-body p-2">
       <div class="button-list">
-        <app-label-icon-button className="success" icon="fa fa-check" label="ذخیره" [disable]="loading$ | async"
-          (clicked)="submit()"></app-label-icon-button>
+        <app-label-icon-button className="success" icon="fa fa-check" label="ذخیره" btnType="submit"
+          [disable]="(loading$ | async) || !form.controls.guid.value"></app-label-icon-button>
 
         <app-label-icon-button className="danger" icon="fas fa-times" label="انصراف" [disable]="loading$ | async"
           (clicked)="navigateToList()"></app-label-icon-button>

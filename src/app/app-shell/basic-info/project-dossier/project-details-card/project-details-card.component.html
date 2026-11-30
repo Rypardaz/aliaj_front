@@ -1,28 +1,26 @@
 <div class="card-header">مشخصات پروژه</div>
 <div class="card-body p-2">
   <div class="row">
-    <custom-input label="شماره پروژه (کد پروژه)" [formControl]="controls().projectCode"
-      [identity]="fieldIdPrefix + '-projectCode'" size="col-4" [isDisabled]="true">
-    </custom-input>
+    @for (field of fields; track field.name) {
+      <div class="col-4">
+        <div class="input-group my-1">
+          <div class="input-group-prepend">
+            <label class="input-group-text" [for]="fieldIdPrefix + '-' + field.name">{{ field.label }}</label>
+          </div>
+          <input type="text" class="form-control" [id]="fieldIdPrefix + '-' + field.name"
+            [value]="details()[field.name] ?? ''" readonly>
+        </div>
+      </div>
+    }
 
-    <custom-input label="واحد فروش" [formControl]="controls().saleDepartmentName"
-      [identity]="fieldIdPrefix + '-saleDepartmentName'" size="col-4" [isDisabled]="true">
-    </custom-input>
-
-    <custom-input label="کارفرما" [formControl]="controls().taskMasterName"
-      [identity]="fieldIdPrefix + '-taskMasterName'" size="col-4" [isDisabled]="true">
-    </custom-input>
-
-    <custom-input label="نوع اپلیکیشن" [formControl]="controls().applicationTypeName"
-      [identity]="fieldIdPrefix + '-applicationTypeName'" size="col-4" [isDisabled]="true">
-    </custom-input>
-
-    <custom-input label="نوع پروژه" [formControl]="controls().projectTypeName"
-      [identity]="fieldIdPrefix + '-projectTypeName'" size="col-4" [isDisabled]="true">
-    </custom-input>
-
-    <custom-input type="text-area" label="شرح پروژه" [formControl]="controls().description"
-      [identity]="fieldIdPrefix + '-description'" size="col-12" [isDisabled]="true">
-    </custom-input>
+    <div class="col-12">
+      <div class="input-group my-1">
+        <div class="input-group-prepend">
+          <label class="input-group-text" [for]="fieldIdPrefix + '-description'">شرح پروژه</label>
+        </div>
+        <textarea rows="3" class="form-control" [id]="fieldIdPrefix + '-description'"
+          [value]="details().description ?? ''" readonly></textarea>
+      </div>
+    </div>
   </div>
 </div>
