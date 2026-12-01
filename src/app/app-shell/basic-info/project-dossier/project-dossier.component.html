@@ -3,9 +3,11 @@
         <div class="card">
             <div class="card-header">
                 <div class="button-list">
-                    <app-label-icon-button btnType="button" identifier="submitBtn" label="افزودن" icon="fa fa-plus"
-                        className="success" (clicked)="navigateToOps()">
-                    </app-label-icon-button>
+                    @if (!isCostCalculation) {
+                        <app-label-icon-button btnType="button" identifier="submitBtn" label="افزودن" icon="fa fa-plus"
+                            className="success" (clicked)="navigateToOps()">
+                        </app-label-icon-button>
+                    }
                     <app-label-icon-button btnType="button" identifier="submitBtn" label="بازخوانی"
                         icon="fas fa-redo-alt" (clicked)="getList()">
                     </app-label-icon-button>
@@ -13,9 +15,11 @@
                         className="btn btn-outline-danger" icon="fas fa-eye-slash" (clicked)="removeAllFilters()">
                     </app-label-icon-button>
 
-                    <grid-search-panel (search)="searchList($event)"></grid-search-panel>
+                    @if (!isCostCalculation) {
+                        <grid-search-panel (search)="searchList($event)"></grid-search-panel>
+                    }
 
-                    <ag-grid-tools [name]="'tender-inquiry'" [gridApi]="gridApi"></ag-grid-tools>
+                    <ag-grid-tools [name]="isCostCalculation ? 'cost-calculation' : 'tender-inquiry'" [gridApi]="gridApi"></ag-grid-tools>
 
                 </div>
             </div>

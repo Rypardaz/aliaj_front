@@ -1,0 +1,141 @@
+@if (projectDetails(); as details) {
+<app-project-details-card [details]="details" />
+}
+
+@let busy = (loading$ | async) === true;
+@let editor = editing();
+
+<form [formGroup]="form" (ngSubmit)="saveRow()">
+  @for (section of sections(); track section.type) {
+  @let activeEditor = editor?.type === section.type ? editor : null;
+  <section class="card" [attr.aria-labelledby]="'cost-section-' + section.type">
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <h2 class="h5 mb-0" [id]="'cost-section-' + section.type">{{ section.title }}</h2>
+      <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy || !!editor"
+        (click)="editRow(section.type)">
+        <i class="fas fa-plus" aria-hidden="true"></i>
+        {{ section.addLabel }}
+      </button>
+    </div>
+    <div class="card-body p-2">
+      <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              @for (column of section.columns; track column.field) {
+              <th scope="col" class="text-nowrap" [class.cost-material]="column.field === 'materialId'">
+                {{ column.label }}
+              </th>
+              }
+              <th scope="col" class="text-nowrap">عملیات</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of section.rows; track row.guid) {
+            @if (activeEditor?.row?.guid === row.guid) {
+            <ng-container [ngTemplateOutlet]="editorRow" />
+            } @else {
+            <tr>
+              @for (column of section.columns; track column.field) {
+              <td>
+                @switch (column.field) {
+                @case ('materialId') { {{ materialName(row) }} }
+                @case ('materialCode') { <bdi>{{ materialCode(row) }}</bdi> }
+                @case ('amount') { {{ row.amount | number:'1.0-0' }} }
+                @case ('fee') { {{ row.fee | number:'1.0-0' }} }
+                @default { {{ (row[column.field] | number:'1.0-4') ?? '—' }} }
+                }
+              </td>
+              }
+              <td class="text-nowrap">
+                <button type="button" class="btn btn-outline-primary btn-sm me-1" [disabled]="busy || !!editor"
+                  (click)="editRow(section.type, row)">ویرایش</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="busy || !!editor"
+                  (click)="deleteRow(row)">حذف</button>
+              </td>
+            </tr>
+            }
+            } @empty {
+            @if (!activeEditor) {
+            <tr>
+              <td [attr.colspan]="section.columns.length + 1" class="text-center text-muted py-3">
+                ردیفی ثبت نشده است.
+              </td>
+            </tr>
+            }
+            }
+            @if (activeEditor && !activeEditor.row) {
+            <ng-container [ngTemplateOutlet]="editorRow" />
+            }
+
+            <ng-template #editorRow>
+              <tr>
+                @for (column of section.columns; track column.field) {
+                @let control = form.get(column.field);
+                <td>
+                  @switch (column.field) {
+                  @case ('materialId') {
+                  <ng-select [items]="editorMaterials()" bindLabel="title" bindValue="id" formControlName="materialId"
+                    [ariaLabel]="column.label" appendTo="body" placeholder="انتخاب کنید" [readonly]="busy">
+                  </ng-select>
+                  }
+                  @case ('materialCode') { <bdi>{{ selectedMaterialCode }}</bdi> }
+                  @case ('amount') { {{ (previewAmount | number:'1.0-0') ?? '—' }} }
+                  @case ('size') {
+                  <select class="form-select form-select-sm cost-number" formControlName="size"
+                    [attr.aria-label]="column.label" [attr.disabled]="busy ? '' : null" required>
+                    <option [ngValue]="null">انتخاب کنید</option>
+                    @for (size of sizeChoices(); track size) {
+                    <option [ngValue]="size">{{ size }}</option>
+                    }
+                  </select>
+                  }
+                  @default {
+                  @if (column.field === 'qty' && section.type !== 1 && !needsPipeWeight) {
+                  {{ (previewQty | number:'1.0-4') ?? '—' }}
+                  } @else {
+                  <input type="number" class="form-control form-control-sm cost-number" [formControlName]="column.field"
+                    [attr.aria-label]="column.label" [step]="column.field === 'fee' ? '1' : 'any'" min="0" required
+                    [readOnly]="busy">
+                  @if (column.field === 'qty' && needsPipeWeight) {
+                  <small class="text-muted">برای این ترکیب، وزن را وارد کنید.</small>
+                  }
+                  }
+                  }
+                  }
+                  @if (control?.invalid && control.touched) {
+                  <small class="text-danger d-block">مقدار معتبر وارد کنید.</small>
+                  }
+                </td>
+                }
+                <td class="text-nowrap">
+                  <button type="submit" class="btn btn-success btn-sm me-1" [disabled]="busy">ذخیره</button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="busy"
+                    (click)="cancelEdit()">انصراف</button>
+                </td>
+              </tr>
+            </ng-template>
+          </tbody>
+          <tfoot class="table-light">
+            <tr>
+              @for (column of section.columns; track column.field) {
+              @switch (column.field) {
+              @case ('materialId') { <th scope="row">جمع</th> }
+              @case ('qty') { <td>{{ section.qtyTotal | number:'1.0-4' }}</td> }
+              @case ('amount') { <td>{{ section.amountTotal | number:'1.0-0' }}</td> }
+              @default { <td></td> }
+              }
+              }
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+  }
+</form>
+
+<button type="button" class="btn btn-outline-secondary" [disabled]="busy" (click)="navigateToList()">
+  بازگشت به فهرست پروژه‌ها
+</button>

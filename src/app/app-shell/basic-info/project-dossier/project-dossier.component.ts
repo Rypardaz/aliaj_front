@@ -18,6 +18,7 @@ export class ProjectDossierComponent extends ModalFormBaseComponent<ProjectDossi
   salonGuid
   salons: ComboBase[]
   searchModel: any
+  protected readonly isCostCalculation = this.activatedRoute.snapshot.data['costCalculation'] === true
 
   @ViewChild(AgGridToolsComponent) agGridTools: AgGridToolsComponent
 
@@ -37,7 +38,7 @@ export class ProjectDossierComponent extends ModalFormBaseComponent<ProjectDossi
           hasActiveMode: false,
           hasEditMode: true,
           customEdit: true,
-          hasDeleteMode: true,
+          hasDeleteMode: !this.isCostCalculation,
           editUrl: '/basic-info/pmis/project-dossier/edit'
         },
         width: 70
@@ -68,9 +69,16 @@ export class ProjectDossierComponent extends ModalFormBaseComponent<ProjectDossi
         filter: 'agSetColumnFilter'
       }
     ]
+
+    if (this.isCostCalculation) {
+      this.breadcrumbService.setTitle('محاسبه هزینه پروژه')
+      await super.ngOnInit()
+    }
   }
 
   navigateToOps(guid = null) {
+    if (this.isCostCalculation && !guid) return
+
     let path = '/basic-info/pmis/project-dossier/'
 
     if (!guid)
