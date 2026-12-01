@@ -3,7 +3,7 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms'
 import { NgSelectComponent } from '@ng-select/ng-select'
-import { catchError, combineLatest, distinctUntilChanged, forkJoin, map, of, startWith, Subject, switchMap } from 'rxjs'
+import { catchError, combineLatest, distinctUntilChanged, forkJoin, map, of, startWith, switchMap } from 'rxjs'
 import { AppSharedDataComponent } from '../../../framework-components/app-shared-data/app-shared-data.component'
 import type { ComboBase } from '../../../framework-components/combo-base'
 import { SwalService } from '../../../framework-services/swal.service'
@@ -150,9 +150,11 @@ export class CostCalculationOpsComponent extends AppSharedDataComponent {
     this.breadcrumbService.reset()
     this.breadcrumbService.setTitle('محاسبه هزینه پروژه')
 
-    const guid$ = this.activatedRoute.paramMap.pipe(map(params => params.get('guid')), distinctUntilChanged())
+    this.activatedRoute.paramMap
       .pipe(
-        switchMap(([guid]) => {
+        map(params => params.get('guid')),
+        distinctUntilChanged(),
+        switchMap(guid => {
           this.project.set(null)
           this.rows.set([])
           this.editing.set(null)
@@ -177,6 +179,8 @@ export class CostCalculationOpsComponent extends AppSharedDataComponent {
         }),
         takeUntilDestroyed(this.destroyRef)
       ).subscribe(result => {
+        if (!result) return
+
         this.project.set(result.project)
         this.rows.set(result.rows)
         this.materials.set(result.materials)
