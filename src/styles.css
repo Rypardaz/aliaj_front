@@ -5,6 +5,7 @@
 @import "~@ng-select/ng-select/themes/default.theme.css";
 
 @import 'ngx-toastr/toastr';
+@import './app/app-shell/basic-info/project-dossier/project-dossier-card.css';
 
 @font-face {
   font-family: IRANSansX;

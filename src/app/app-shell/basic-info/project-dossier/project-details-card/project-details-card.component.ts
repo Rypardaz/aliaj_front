@@ -12,7 +12,7 @@ export type ProjectDetails = {
 @Component({
   selector: 'app-project-details-card',
   templateUrl: './project-details-card.component.html',
-  host: { class: 'card' }
+  host: { class: 'card dossier-card' }
 })
 export class ProjectDetailsCardComponent {
   private static nextId = 0

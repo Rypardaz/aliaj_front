@@ -6,12 +6,13 @@
 @let editor = editing();
 
 <form [formGroup]="form" (ngSubmit)="saveRow()">
-  @for (section of sections(); track section.type) {
+  @for (section of sections(); track section.type; let i = $index) {
   @let activeEditor = editor?.type === section.type ? editor : null;
-  <section class="card" [attr.aria-labelledby]="'cost-section-' + section.type">
+  <section class="card dossier-card" [attr.aria-labelledby]="'cost-section-' + section.type">
 
-    <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-      <h2 class="h5 mb-0" [id]="'cost-section-' + section.type">{{ section.title }}</h2>
+    <div class="card-header flex-wrap">
+      <span class="dossier-num" aria-hidden="true">{{ i + 1 }}</span>
+      <h2 [id]="'cost-section-' + section.type">{{ section.title }}</h2>
       <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy || !!editor"
         (click)="editRow(section.type)">
         <i class="fas fa-plus" aria-hidden="true"></i>
@@ -23,7 +24,7 @@
       <div class="table-responsive">
         <table class="table table-bordered table-sm align-middle mb-0">
 
-          <thead class="table-light">
+          <thead>
             <tr>
               @for (column of section.columns; track column.field) {
               <th scope="col" class="text-nowrap" [class.cost-material]="column.field === 'materialGuid'">
@@ -87,14 +88,14 @@
                   @case ('materialCode') { <bdi>{{ selectedMaterialCode }}</bdi> }
                   @case ('amount') { {{ (previewAmount | number:'1.0-0') ?? '—' }} }
                   @case ('fee') {
-                  <input type="text" inputmode="numeric" class="form-control form-control-sm cost-number"
+                  <input type="text" inputmode="numeric" class="form-control form-control-sm dossier-number"
                     formControlName="fee" mask="separator" thousandSeparator="," decimalMarker="."
                     [allowNegativeNumbers]="true" [dropSpecialCharacters]="[',']"
                     [inputTransformFn]="stripFeeLeadingZeros" [outputTransformFn]="toFeeNumber"
                     [attr.aria-label]="column.label" [readOnly]="busy" required>
                   }
                   @case ('size') {
-                  <select class="form-select form-select-sm cost-number" formControlName="size"
+                  <select class="form-select form-select-sm dossier-number" formControlName="size"
                     [attr.aria-label]="column.label" [attr.disabled]="busy ? '' : null" required>
                     <option [ngValue]="null">انتخاب کنید</option>
                     @for (size of sizeChoices(); track size) {
@@ -106,7 +107,7 @@
                   @if (column.field === 'qty' && section.type !== 1 && !needsPipeWeight) {
                   {{ (previewQty | number:'1.0-4') ?? '—' }}
                   } @else {
-                  <input type="number" class="form-control form-control-sm cost-number" [formControlName]="column.field"
+                  <input type="number" class="form-control form-control-sm dossier-number" [formControlName]="column.field"
                     [attr.aria-label]="column.label" step="any" min="0" required [readOnly]="busy">
                   @if (column.field === 'qty' && needsPipeWeight) {
                   <small class="text-muted">برای این ترکیب، وزن را وارد کنید.</small>
@@ -128,7 +129,7 @@
             </ng-template>
           </tbody>
 
-          <tfoot class="table-light">
+          <tfoot>
             <tr>
               @for (column of section.columns; track column.field) {
               @switch (column.field) {
@@ -151,9 +152,10 @@
 
 @let totals = summary();
 <form [formGroup]="summaryForm" (ngSubmit)="saveSummary()">
-  <section class="card" aria-labelledby="cost-summary-title">
+  <section class="card dossier-card" aria-labelledby="cost-summary-title">
     <div class="card-header">
-      <h2 class="h5 mb-0" id="cost-summary-title">جمع‌بندی هزینه</h2>
+      <span class="dossier-num" aria-hidden="true">{{ sections().length + 1 }}</span>
+      <h2 id="cost-summary-title">جمع‌بندی هزینه</h2>
     </div>
     <div class="card-body p-2">
       <div class="row">
@@ -216,7 +218,7 @@
   </section>
 </form>
 
-<div class="card">
+<div class="card dossier-card">
   <div class="card-body p-2">
     <div class="button-list">
       <app-label-icon-button className="success" icon="fa fa-check" label="ذخیره" btnType="submit"
