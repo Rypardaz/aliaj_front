@@ -58,10 +58,9 @@ export class ContractInfoOpsComponent extends AppSharedDataComponent {
     this.form.reset()
     this.projectDetails = null
 
-    const result = await this.executeWithLoading(
-      this.projectDossierService.getForEdit<ContractInfoCommand & ProjectDetails>(guid)
-    )
-    if (!result || guid !== this.activatedRoute.snapshot.paramMap.get('guid')) return
+    const result = await this.executeWithLoading(this.projectDossierService.getForEdit<ContractInfoCommand & ProjectDetails>(guid))
+
+    if (!result) return
 
     this.projectDetails = result
     this.form.reset({
