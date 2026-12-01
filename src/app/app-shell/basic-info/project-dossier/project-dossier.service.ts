@@ -2,6 +2,7 @@ import { Injectable } from "@angular/core"
 import { HttpService } from "../../framework-services/http.service"
 import { ServiceBase } from "../../framework-services/service.base"
 import type { ContractInfoCommand } from "./contract-info-ops/contract-info-command"
+import type { CostSummaryCommand } from "./cost-calculation-ops/cost-summary-command"
 
 @Injectable({
   providedIn: 'root'
@@ -19,6 +20,11 @@ export class ProjectDossierService extends ServiceBase {
 
   editContractInformation(command: ContractInfoCommand) {
     const path = `${this.baseUrl}/EditContractInformation`
+    return this.httpService.post(path, command)
+  }
+
+  editCost(command: CostSummaryCommand) {
+    const path = `${this.baseUrl}/EditCost`
     return this.httpService.post(path, command)
   }
 }

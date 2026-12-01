@@ -3,10 +3,10 @@ import type { ComboBase } from '../../../framework-components/combo-base'
 export type ProjectDossierCostItemType = 1 | 2 | 3
 
 export type CreateProjectDossierCost = {
-  projectDossierId: number
+  projectDossierGuid: string
   itemType: ProjectDossierCostItemType
   itemNo: number
-  materialId: number
+  materialGuid: string
   thickness: number | null
   length: number | null
   width: number | null
@@ -21,11 +21,16 @@ export type EditProjectDossierCost = CreateProjectDossierCost & {
   guid: string
 }
 
-export type ProjectDossierCostRow = EditProjectDossierCost & {
-  materialCode: string
-  materialName: string
+export type ProjectDossierCostRow = Omit<EditProjectDossierCost, 'materialGuid'> & {
+  materialGuid: string | null
+  materialCode: string | null
+  materialName: string | null
 }
 
-export type MaterialCombo = ComboBase & {
+export type MaterialCombo = Pick<ComboBase, 'guid' | 'title'> & {
   code: string
+}
+
+export function normalizeMaterialGuid(guid: string | null | undefined): string | null {
+  return guid && guid !== '00000000-0000-0000-0000-000000000000' ? guid.toLowerCase() : null
 }
