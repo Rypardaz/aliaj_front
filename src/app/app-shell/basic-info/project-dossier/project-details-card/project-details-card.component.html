@@ -1,26 +1,40 @@
-<div class="card-header">مشخصات پروژه</div>
-<div class="card-body p-2">
-  <div class="row">
+@let d = details();
+
+<header class="card-header summary-header">
+  <span class="summary-icon" aria-hidden="true"><i class="fas fa-folder-open"></i></span>
+  <div class="summary-title">
+    <h2 [id]="idPrefix + '-title'">مشخصات پروژه</h2>
+    <span class="summary-subtitle">اطلاعات پایه پرونده</span>
+  </div>
+  <div class="summary-code" [title]="'کد پروژه: ' + (d.projectCode || '—')">
+    <span class="summary-code-label">کد پروژه</span>
+    <bdi class="summary-code-value">{{ d.projectCode || '—' }}</bdi>
+  </div>
+</header>
+
+<div class="card-body summary-body">
+  <dl class="summary-facts">
     @for (field of fields; track field.name) {
-      <div class="col-4">
-        <div class="input-group my-1">
-          <div class="input-group-prepend">
-            <label class="input-group-text" [for]="fieldIdPrefix + '-' + field.name">{{ field.label }}</label>
-          </div>
-          <input type="text" class="form-control" [id]="fieldIdPrefix + '-' + field.name"
-            [value]="details()[field.name] ?? ''" readonly>
+      @let value = d[field.name];
+      <div class="summary-fact">
+        <span class="summary-fact-icon" aria-hidden="true"><i [class]="field.icon"></i></span>
+        <div class="summary-fact-text">
+          <dt>{{ field.label }}</dt>
+          <dd [class.is-empty]="!value">{{ value || 'ثبت نشده' }}</dd>
         </div>
       </div>
     }
+  </dl>
 
-    <div class="col-12">
-      <div class="input-group my-1">
-        <div class="input-group-prepend">
-          <label class="input-group-text" [for]="fieldIdPrefix + '-description'">شرح پروژه</label>
-        </div>
-        <textarea rows="3" class="form-control" [id]="fieldIdPrefix + '-description'"
-          [value]="details().description ?? ''" readonly></textarea>
-      </div>
-    </div>
-  </div>
+  <section class="summary-description" [attr.aria-labelledby]="idPrefix + '-desc'">
+    <h3 [id]="idPrefix + '-desc'">
+      <i class="fas fa-align-right" aria-hidden="true"></i>
+      شرح پروژه
+    </h3>
+    @if ((d.description || '').trim()) {
+      <p>{{ d.description }}</p>
+    } @else {
+      <p class="is-empty">شرحی برای این پروژه ثبت نشده است.</p>
+    }
+  </section>
 </div>

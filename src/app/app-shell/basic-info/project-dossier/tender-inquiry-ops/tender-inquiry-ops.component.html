@@ -1,37 +1,8 @@
+@if (projectDetails; as details) {
+  <app-project-details-card [details]="details" />
+}
+
 <form [formGroup]="form" id="submitForm" (ngSubmit)="submit()">
-
-  <div class="card dossier-card">
-    <div class="card-header">مشخصات پروژه</div>
-    <div class="card-body p-2">
-      <div class="row">
-
-        <custom-input label="شماره پروژه (کد پروژه)" formControlName="projectCode" identity="projectCode" size="col-4"
-          [isDisabled]="true">
-        </custom-input>
-
-        <custom-input label="واحد فروش" formControlName="saleDepartmentName" identity="saleDepartmentName" size="col-4"
-          [isDisabled]="true">
-        </custom-input>
-
-        <custom-input label="کارفرما" formControlName="taskMasterName" identity="taskMasterName" size="col-4"
-          [isDisabled]="true">
-        </custom-input>
-
-        <custom-input label="نوع اپلیکیشن" formControlName="applicationTypeName" identity="applicationTypeName"
-          size="col-4" [isDisabled]="true">
-        </custom-input>
-
-        <custom-input label="نوع پروژه" formControlName="projectTypeName" identity="projectTypeName" size="col-4"
-          [isDisabled]="true">
-        </custom-input>
-
-        <custom-input type="text-area" label="شرح پروژه" formControlName="description" identity="description"
-          size="col-12" [isDisabled]="true">
-        </custom-input>
-
-      </div>
-    </div>
-  </div>
 
   <div class="card dossier-card">
     <div class="card-header">تاریخ‌های استعلام</div>

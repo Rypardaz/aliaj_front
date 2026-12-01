@@ -12,19 +12,23 @@ export type ProjectDetails = {
 @Component({
   selector: 'app-project-details-card',
   templateUrl: './project-details-card.component.html',
-  host: { class: 'card dossier-card' }
+  styleUrl: './project-details-card.component.css',
+  host: {
+    class: 'card dossier-card project-summary',
+    role: 'region',
+    '[attr.aria-labelledby]': 'idPrefix + "-title"'
+  }
 })
 export class ProjectDetailsCardComponent {
   private static nextId = 0
 
   readonly details = input.required<ProjectDetails>()
 
-  protected readonly fieldIdPrefix = `project-details-${ProjectDetailsCardComponent.nextId++}`
+  protected readonly idPrefix = `project-details-${ProjectDetailsCardComponent.nextId++}`
   protected readonly fields = [
-    { name: 'projectCode', label: 'شماره پروژه (کد پروژه)' },
-    { name: 'saleDepartmentName', label: 'واحد فروش' },
-    { name: 'taskMasterName', label: 'کارفرما' },
-    { name: 'applicationTypeName', label: 'نوع اپلیکیشن' },
-    { name: 'projectTypeName', label: 'نوع پروژه' }
+    { name: 'taskMasterName', label: 'کارفرما', icon: 'fas fa-user-tie' },
+    { name: 'saleDepartmentName', label: 'واحد فروش', icon: 'fas fa-store' },
+    { name: 'projectTypeName', label: 'نوع پروژه', icon: 'fas fa-project-diagram' },
+    { name: 'applicationTypeName', label: 'نوع اپلیکیشن', icon: 'fas fa-th-large' }
   ] as const
 }

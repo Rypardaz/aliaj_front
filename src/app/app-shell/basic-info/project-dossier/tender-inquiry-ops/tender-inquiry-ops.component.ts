@@ -2,7 +2,7 @@ import { NgSelectModule } from '@ng-select/ng-select'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { TenderInquiryCommand } from './tender-inquiry-command'
 import { ProjectDossierService } from '../project-dossier.service'
-import { ProjectDetailsCardComponent } from '../project-details-card/project-details-card.component'
+import { ProjectDetails, ProjectDetailsCardComponent } from '../project-details-card/project-details-card.component'
 import { ListItemService } from '../../list-item/list-item.service'
 import { ComboBase } from '../../../framework-components/combo-base'
 import { Component, DestroyRef, inject, OnInit } from '@angular/core'
@@ -30,6 +30,7 @@ type LookupName = 'inquiryResults' | 'lossReasons'
 })
 export class TenderInquiryOpsComponent extends AppSharedDataComponent implements OnInit {
   guid: string | null = null
+  protected projectDetails: ProjectDetails | null = null
   inquiryResults: ComboBase[] = []
   lossReasons: ComboBase[] = []
 
@@ -45,12 +46,6 @@ export class TenderInquiryOpsComponent extends AppSharedDataComponent implements
 
   form = this.fb.group({
     guid: [''],
-    projectCode: ['', Validators.required],
-    saleDepartmentName: ['', Validators.required],
-    taskMasterName: ['', Validators.required],
-    applicationTypeName: ['', Validators.required],
-    projectTypeName: ['', Validators.required],
-    description: [''],
     no: [''],
     documentReceivedDate: [''],
     submissionDeadline: [''],
@@ -104,7 +99,8 @@ export class TenderInquiryOpsComponent extends AppSharedDataComponent implements
   }
 
   async getForEdit() {
-    const result = await this.executeWithLoading(this.projectDossierService.getForEdit<TenderInquiryCommand>(this.guid))
+    const result = await this.executeWithLoading(this.projectDossierService.getForEdit<TenderInquiryCommand & ProjectDetails>(this.guid))
+    this.projectDetails = result
     this.form.patchValue(result)
     this.updateLossFields()
     this.form.markAsPristine()

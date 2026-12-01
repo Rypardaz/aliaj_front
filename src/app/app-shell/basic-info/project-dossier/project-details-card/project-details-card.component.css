@@ -1,0 +1,174 @@
+/* Read-only project summary: distinct from the editable dossier cards below it. */
+:host.project-summary {
+  display: block;
+  margin-bottom: 1rem;
+  border-inline-start: 4px solid var(--dossier-brand);
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(12, 67, 36, .08);
+}
+
+/* Header — brand-filled instead of the tinted header used by other cards */
+.summary-header.card-header {
+  gap: .75rem;
+  padding: .75rem 1rem;
+  background: linear-gradient(90deg, var(--dossier-brand-dark), var(--dossier-brand));
+  border-bottom: 0;
+  color: #fff;
+}
+
+.summary-icon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .15);
+  font-size: 1rem;
+}
+
+.summary-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.summary-title h2 {
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 700;
+  color: inherit;
+}
+
+.summary-subtitle {
+  font-size: .72rem;
+  font-weight: 400;
+  opacity: .8;
+}
+
+.summary-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: .3rem .8rem;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--dossier-brand-dark);
+  line-height: 1.3;
+}
+
+.summary-code-label {
+  font-size: .65rem;
+  font-weight: 400;
+  color: #6b6b63;
+}
+
+.summary-code-value {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Body */
+.summary-body.card-body {
+  padding: 1rem;
+}
+
+.summary-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: .75rem;
+  margin: 0 0 1rem;
+}
+
+.summary-fact {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .65rem .75rem;
+  border: 1px solid var(--dossier-line-soft);
+  border-radius: 6px;
+  background: #fcfcfa;
+  min-width: 0;
+}
+
+.summary-fact-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--dossier-tint);
+  color: var(--dossier-brand);
+  font-size: .85rem;
+}
+
+.summary-fact-text {
+  min-width: 0;
+}
+
+.summary-fact dt {
+  font-size: .72rem;
+  font-weight: 400;
+  color: #6b6b63;
+  margin-bottom: .1rem;
+}
+
+.summary-fact dd {
+  margin: 0;
+  font-size: .88rem;
+  font-weight: 600;
+  color: #222;
+  overflow-wrap: anywhere;
+}
+
+/* Description */
+.summary-description {
+  padding: .75rem .9rem;
+  border-radius: 6px;
+  background: var(--dossier-tint);
+  border-inline-start: 3px solid var(--dossier-brand);
+}
+
+.summary-description h3 {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: 0 0 .4rem;
+  font-size: .8rem;
+  font-weight: 700;
+  color: var(--dossier-brand-dark);
+}
+
+.summary-description p {
+  margin: 0;
+  font-size: .85rem;
+  line-height: 1.9;
+  color: #333;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.is-empty {
+  color: #9a9a90 !important;
+  font-weight: 400 !important;
+  font-style: italic;
+}
+
+@media (max-width: 575.98px) {
+  .summary-header.card-header {
+    flex-wrap: wrap;
+  }
+
+  .summary-code {
+    flex-direction: row;
+    gap: .5rem;
+    width: 100%;
+    justify-content: center;
+  }
+}
