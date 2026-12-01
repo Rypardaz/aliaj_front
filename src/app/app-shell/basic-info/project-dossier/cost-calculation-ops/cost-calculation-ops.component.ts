@@ -5,7 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms'
 import { NgSelectComponent } from '@ng-select/ng-select'
 import { CurrencyMaskModule } from 'ng2-currency-mask'
 import { NgxMaskDirective } from 'ngx-mask'
-import { catchError, combineLatest, distinctUntilChanged, EMPTY, map, merge, of, startWith, Subject, switchMap } from 'rxjs'
+import { merge } from 'rxjs'
 import { AppSharedDataComponent } from '../../../framework-components/app-shared-data/app-shared-data.component'
 import { SwalService } from '../../../framework-services/swal.service'
 import { MaterialService } from '../../material/material.service'
@@ -105,14 +105,13 @@ export class CostCalculationOpsComponent extends AppSharedDataComponent {
   private readonly materialService = inject(MaterialService)
   private readonly swalService = inject(SwalService)
 
-  private readonly reloadCosts$ = new Subject<void>()
-  private readonly project = signal<{ guid: string } | null>(null)
+  // A new object per load, so in-flight requests can detect that the project was reloaded.
+  private project: { guid: string } | null = null
   private readonly rows = signal<ProjectDossierCostRow[]>([])
   private readonly materials = signal<MaterialCombo[]>([])
   private readonly materialsByGuid = computed(() => new Map(this.materials().map(material => [material.guid, material])))
 
-  protected readonly projectDetails = signal<ProjectDetails | null>(null)
-  protected readonly costState = signal<'loading' | 'ready' | 'project-error' | 'rows-error'>('loading')
+  protected readonly projectDetails = signal<(ProjectDetails & CostSummaryDetails) | null>(null)
   protected readonly editing = signal<{ type: ProjectDossierCostItemType; row?: ProjectDossierCostRow } | null>(null)
 
   private readonly previousMaterial = computed(() => {
@@ -143,8 +142,6 @@ export class CostCalculationOpsComponent extends AppSharedDataComponent {
     }
   }))
 
-  private readonly contractAmount = signal<number | null>(null)
-
   private readonly amountValidators = [
     Validators.min(0), Validators.max(Number.MAX_SAFE_INTEGER), Validators.pattern(/^\d+$/)
   ]
@@ -157,12 +154,10 @@ export class CostCalculationOpsComponent extends AppSharedDataComponent {
   private readonly summaryInputs = toSignal(this.summaryForm.valueChanges, { initialValue: this.summaryForm.value })
 
   protected readonly summary = computed(() => {
-    const [wire, sheet, pipe] = [1, 2, 3].map(type =>
-      this.sections().find(section => section.type === type)?.amountTotal ?? 0
-    )
+    const [wire, sheet, pipe] = this.sections().map(section => section.amountTotal)
     const { otherMaterialCost, contractingCost } = this.summaryInputs()
     const total = wire + sheet + pipe + (otherMaterialCost ?? 0) + (contractingCost ?? 0)
-    const contractAmount = this.contractAmount()
+    const contractAmount = this.projectDetails()?.contractAmount
     const ratio = (cost: number): number | null =>
       contractAmount ? Math.round(cost / contractAmount * 10_000) / 100 : null
 
@@ -213,56 +208,15 @@ export class CostCalculationOpsComponent extends AppSharedDataComponent {
     this.breadcrumbService.reset()
     this.breadcrumbService.setTitle('محاسبه هزینه پروژه')
 
-    this.materialService.getForCombo<MaterialCombo[]>().pipe(
-      catchError(() => of([])),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(materials => this.materials.set(materials.flatMap(material => {
+    this.activatedRoute.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => void this.loadCosts(params.get('guid')))
+
+    const materials = await this.execute(this.materialService.getForCombo<MaterialCombo[]>()) ?? []
+    this.materials.set(materials.flatMap(material => {
       const guid = normalizeMaterialGuid(material.guid)
       return guid ? [{ ...material, guid }] : []
-    })))
-
-    const guid$ = this.activatedRoute.paramMap.pipe(
-      map(params => params.get('guid')),
-      distinctUntilChanged()
-    )
-
-    combineLatest([guid$, this.reloadCosts$.pipe(startWith(undefined))])
-      .pipe(
-        switchMap(([guid]) => {
-          this.project.set(null)
-          this.projectDetails.set(null)
-          this.rows.set([])
-          this.editing.set(null)
-          this.contractAmount.set(null)
-          this.summaryForm.reset()
-          this.costState.set('loading')
-
-          if (!guid) {
-            this.costState.set('project-error')
-            return EMPTY
-          }
-
-          return this.projectDossierService.getForEdit<ProjectDetails & CostSummaryDetails>(guid).pipe(
-            catchError(() => of(null)),
-            switchMap(details => {
-              this.projectDetails.set(details)
-              this.contractAmount.set(details?.contractAmount ?? null)
-              this.summaryForm.reset({
-                otherMaterialCost: details?.otherMaterialCost ?? null,
-                contractingCost: details?.contractingCost ?? null
-              })
-              this.project.set({ guid })
-              return this.costService.getForProject(guid).pipe(
-                catchError(() => of(null))
-              )
-            })
-          )
-        }),
-        takeUntilDestroyed(this.destroyRef)
-      ).subscribe(rows => {
-        this.rows.set(rows ?? [])
-        this.costState.set(rows === null ? 'rows-error' : 'ready')
-      })
+    }))
 
     const { materialGuid, size, length, qty } = this.form.controls
     merge(materialGuid.valueChanges, size.valueChanges, length.valueChanges)
@@ -278,9 +232,32 @@ export class CostCalculationOpsComponent extends AppSharedDataComponent {
       })
   }
 
-  protected editRow(type: ProjectDossierCostItemType, row?: ProjectDossierCostRow): void {
-    if (this.costState() !== 'ready') return
+  private async loadCosts(guid: string): Promise<void> {
+    const project = { guid }
+    this.project = project
+    this.projectDetails.set(null)
+    this.rows.set([])
+    this.editing.set(null)
+    this.summaryForm.reset()
 
+    const details = await this.execute(
+      this.projectDossierService.getForEdit<ProjectDetails & CostSummaryDetails>(guid)
+    ) ?? null
+    if (this.project !== project) return
+
+    this.projectDetails.set(details)
+    this.summaryForm.reset({
+      otherMaterialCost: details?.otherMaterialCost ?? null,
+      contractingCost: details?.contractingCost ?? null
+    })
+
+    const rows = await this.execute(this.costService.getForProject(guid))
+    if (this.project !== project) return
+
+    this.rows.set(rows ?? [])
+  }
+
+  protected editRow(type: ProjectDossierCostItemType, row?: ProjectDossierCostRow): void {
     this.form.reset(row ?? { density: type === 2 ? 7.85 : null }, { emitEvent: false })
     this.editing.set({ type, row })
   }
@@ -349,9 +326,8 @@ export class CostCalculationOpsComponent extends AppSharedDataComponent {
     value == null || value === '' ? null : Number(value)
 
   protected async saveRow(): Promise<void> {
-    const project = this.project()
-    const editing = this.editing()
-    if (!project || this.costState() !== 'ready' || !editing || this.loading$.value) return
+    const project = this.project
+    const { type: itemType, row } = this.editing()
 
     this.form.markAllAsTouched()
     // The pipe weight input can be removed before its control's validity is recalculated.
@@ -368,13 +344,11 @@ export class CostCalculationOpsComponent extends AppSharedDataComponent {
     const qty = this.previewQty
     const amount = this.previewAmount
     const material = this.selectedMaterial
-    if (!material || qty == null || qty < 0 || !Number.isFinite(qty) || !Number.isSafeInteger(amount)) {
+    if (qty < 0 || !Number.isSafeInteger(amount)) {
       this.notificationService.error('مقدار مصرف یا مبلغ ردیف معتبر نیست.')
       return
     }
 
-    const itemType = editing.type
-    const row = editing.row
     const command: CreateProjectDossierCost = {
       projectDossierGuid: project.guid,
       itemType,
@@ -392,17 +366,11 @@ export class CostCalculationOpsComponent extends AppSharedDataComponent {
       amount
     }
 
-    let guid: string
-    if (row) {
-      const editCommand: EditProjectDossierCost = { ...command, guid: row.guid }
-      const result = await this.executeWithLoading(this.costService.edit(editCommand))
-      if (result === undefined) return
-      guid = row.guid
-    } else {
-      guid = await this.executeWithLoading(this.costService.create<string>(command))
-      if (!guid) return
-    }
-    if (this.project() !== project) return
+    const guid = row
+      ? await this.executeWithLoading(this.costService.edit({ ...command, guid: row.guid } satisfies EditProjectDossierCost))
+        .then(result => result === undefined ? undefined : row.guid)
+      : await this.executeWithLoading(this.costService.create<string>(command))
+    if (!guid || this.project !== project) return
 
     const saved = { ...command, guid, materialCode: material.code, materialName: material.title }
     this.rows.update(rows => row ? rows.map(cost => cost.guid === guid ? saved : cost) : [...rows, saved])
@@ -411,23 +379,19 @@ export class CostCalculationOpsComponent extends AppSharedDataComponent {
   }
 
   protected async deleteRow(row: ProjectDossierCostRow): Promise<void> {
-    const project = this.project()
-    if (!project || this.editing() || this.loading$.value) return
-
+    const project = this.project
     const confirmation = await this.swalService.fireSwal('', 'آیا از حذف این ردیف اطمینان دارید؟')
-    if (!confirmation.value || this.project() !== project || this.editing() || this.loading$.value) return
+    if (!confirmation.value || this.project !== project) return
 
     const result = await this.executeWithLoading(this.costService.delete(row.guid))
-    if (result === undefined || this.project() !== project) return
+    if (result === undefined || this.project !== project) return
 
     this.rows.update(rows => rows.filter(cost => cost.guid !== row.guid))
     this.notificationService.succeded()
   }
 
   protected async saveSummary(): Promise<void> {
-    const project = this.project()
-    if (!project || this.costState() !== 'ready' || this.editing() || this.loading$.value) return
-
+    const project = this.project
     if (this.summaryForm.invalid) {
       this.summaryForm.markAllAsTouched()
       return
@@ -440,14 +404,14 @@ export class CostCalculationOpsComponent extends AppSharedDataComponent {
     }
 
     const result = await this.executeWithLoading(this.projectDossierService.editCost(command))
-    if (result === undefined || this.project() !== project) return
+    if (result === undefined || this.project !== project) return
 
     this.notificationService.succeded()
     this.summaryForm.markAsPristine()
   }
 
   protected reloadCosts(): void {
-    this.reloadCosts$.next()
+    void this.loadCosts(this.project.guid)
   }
 
   protected navigateToList(): void {

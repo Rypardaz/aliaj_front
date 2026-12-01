@@ -21,16 +21,9 @@ export class ProjectDossierCostService extends ServiceBase {
     ).pipe(
       map(items => (items ?? [])
         .filter(item => supportedItemTypes.includes(item.itemType))
-        .map((item, index) => ({
-          row: {
-            ...item,
-            projectDossierGuid,
-            materialGuid: normalizeMaterialGuid(item.materialGuid)
-          },
-          index
-        }))
-        .sort((a, b) => a.row.itemNo - b.row.itemNo || a.index - b.index)
-        .map(item => item.row))
+        .map(item => ({ ...item, projectDossierGuid, materialGuid: normalizeMaterialGuid(item.materialGuid) }))
+        // Array.prototype.sort is stable, so rows with the same itemNo keep their server order.
+        .sort((a, b) => a.itemNo - b.itemNo))
     )
   }
 }

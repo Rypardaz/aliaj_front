@@ -4,19 +4,6 @@
 
 @let busy = (loading$ | async) === true;
 @let editor = editing();
-@let state = costState();
-@let ready = state === 'ready';
-
-@if (state === 'loading') {
-<div class="alert alert-info" role="status">در حال بارگیری هزینه‌های پروژه…</div>
-} @else if (!ready) {
-<div class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2">
-  <span role="alert">
-    {{ state === 'project-error' ? 'شناسه پرونده پروژه برای ثبت هزینه دریافت نشد.' : 'بارگیری ردیف‌های هزینه پروژه انجام نشد.' }}
-  </span>
-  <button type="button" class="btn btn-outline-danger btn-sm" (click)="reloadCosts()">تلاش دوباره</button>
-</div>
-}
 
 <form [formGroup]="form" (ngSubmit)="saveRow()">
   @for (section of sections(); track section.type) {
@@ -25,7 +12,7 @@
 
     <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
       <h2 class="h5 mb-0" [id]="'cost-section-' + section.type">{{ section.title }}</h2>
-      <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="!ready || busy || !!editor"
+      <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy || !!editor"
         (click)="editRow(section.type)">
         <i class="fas fa-plus" aria-hidden="true"></i>
         {{ section.addLabel }}
@@ -73,7 +60,7 @@
             </tr>
             }
             } @empty {
-            @if (ready && !activeEditor) {
+            @if (!activeEditor) {
             <tr>
               <td [attr.colspan]="section.columns.length + 1" class="text-center text-muted py-3">
                 ردیفی ثبت نشده است.
@@ -92,8 +79,9 @@
                 <td>
                   @switch (column.field) {
                   @case ('materialGuid') {
-                  <ng-select [items]="editorMaterials()" bindLabel="title" bindValue="guid" formControlName="materialGuid"
-                    [ariaLabel]="column.label" appendTo="body" placeholder="انتخاب کنید" [readonly]="busy">
+                  <ng-select [items]="editorMaterials()" bindLabel="title" bindValue="guid"
+                    formControlName="materialGuid" [ariaLabel]="column.label" appendTo="body" placeholder="انتخاب کنید"
+                    [readonly]="busy">
                   </ng-select>
                   }
                   @case ('materialCode') { <bdi>{{ selectedMaterialCode }}</bdi> }
@@ -132,7 +120,7 @@
                 </td>
                 }
                 <td class="text-nowrap">
-                  <button type="submit" class="btn btn-success btn-sm me-1" [disabled]="!ready || busy">ذخیره</button>
+                  <button type="submit" class="btn btn-success btn-sm me-1" [disabled]="busy">ذخیره</button>
                   <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="busy"
                     (click)="cancelEdit()">انصراف</button>
                 </td>
@@ -161,7 +149,6 @@
   }
 </form>
 
-@if (ready) {
 @let totals = summary();
 <form [formGroup]="summaryForm" (ngSubmit)="saveSummary()">
   <section class="card" aria-labelledby="cost-summary-title">
@@ -188,8 +175,8 @@
           <div class="mt-1 mb-1">
             <div class="input-group">
               <label class="input-group-text" [for]="item.name">{{ item.label }}</label>
-              <input type="text" [id]="item.name" [formControlName]="item.name" class="form-control"
-                placeholder="۰" currencyMask [options]="currencyOptions" [readOnly]="busy">
+              <input type="text" [id]="item.name" [formControlName]="item.name" class="form-control" placeholder="۰"
+                currencyMask [options]="currencyOptions" [readOnly]="busy">
               <span class="input-group-text">ریال</span>
             </div>
             @if (control?.invalid && control.touched) {
@@ -210,7 +197,7 @@
         </div>
 
         @for (item of summaryRatios; track item.field) {
-        <div class="col-12 col-md-6 col-xl-3">
+        <div class="col-12 col-md-6 col-xl-6">
           <div class="mt-1 mb-1">
             <div class="input-group">
               <span class="input-group-text">{{ item.label }}</span>
@@ -225,16 +212,18 @@
       @if (totals.costToSalesRatio === null) {
       <small class="text-muted">مبلغ قرارداد ثبت نشده است؛ نسبت‌ها پس از ثبت اطلاعات قرارداد محاسبه می‌شوند.</small>
       }
-
-      <div class="button-list mt-2">
-        <app-label-icon-button className="success" icon="fa fa-check" label="ذخیره جمع‌بندی" btnType="submit"
-          [disable]="busy || !!editor"></app-label-icon-button>
-      </div>
     </div>
   </section>
 </form>
-}
 
-<button type="button" class="btn btn-outline-secondary" [disabled]="busy" (click)="navigateToList()">
-  بازگشت به فهرست پروژه‌ها
-</button>
+<div class="card">
+  <div class="card-body p-2">
+    <div class="button-list">
+      <app-label-icon-button className="success" icon="fa fa-check" label="ذخیره" btnType="submit"
+        [disable]="busy || !!editor"></app-label-icon-button>
+
+      <app-label-icon-button className="danger" icon="fas fa-times" label="خروج" [disable]="busy"
+        (clicked)="navigateToList()"></app-label-icon-button>
+    </div>
+  </div>
+</div>
