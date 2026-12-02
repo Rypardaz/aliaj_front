@@ -53,6 +53,7 @@ import { ContractInfoOpsComponent } from './project-dossier/contract-info-ops/co
 import { CostCalculationOpsComponent } from './project-dossier/cost-calculation-ops/cost-calculation-ops.component'
 import { ProductOpsComponent } from './project-dossier/product-ops/product-ops.component'
 import { DepositOpsComponent } from './project-dossier/deposit-ops/deposit-ops.component'
+import { InvoiceOpsComponent } from './project-dossier/invoice-ops/invoice-ops.component'
 
 export const BASIC_INFO_ROUTES: Routes = [
   {
@@ -162,7 +163,10 @@ export const BASIC_INFO_ROUTES: Routes = [
       { path: 'pmis/product/edit/:guid', component: ProductOpsComponent },
 
       { path: 'pmis/deposit', component: ProjectDossierComponent },
-      { path: 'pmis/deposit/edit/:guid', component: DepositOpsComponent }
+      { path: 'pmis/deposit/edit/:guid', component: DepositOpsComponent },
+
+      { path: 'pmis/invoice-deductions', component: ProjectDossierComponent },
+      { path: 'pmis/invoice-deductions/edit/:guid', component: InvoiceOpsComponent }
     ]
   }
 ]
