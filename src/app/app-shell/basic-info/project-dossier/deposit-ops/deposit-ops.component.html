@@ -1,0 +1,109 @@
+@if (projectDetails(); as details) {
+<app-project-details-card [details]="details" />
+}
+
+@let busy = (loading$ | async) === true;
+@let editor = editing();
+
+<form [formGroup]="form" (ngSubmit)="saveRow()">
+  <section class="card dossier-card" aria-labelledby="deposits-title">
+
+    <div class="card-header flex-wrap">
+      <span class="dossier-num" aria-hidden="true">1</span>
+      <h2 id="deposits-title">واریزی‌های پروژه</h2>
+      <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy || !!editor" (click)="editRow()">
+        <i class="fas fa-plus" aria-hidden="true"></i>
+        افزودن واریزی
+      </button>
+    </div>
+
+    <div class="card-body p-2">
+      <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle mb-0">
+
+          <thead>
+            <tr>
+              <th scope="col" class="text-nowrap">ردیف</th>
+              <th scope="col" class="text-nowrap deposit-date">تاریخ</th>
+              <th scope="col" class="text-nowrap deposit-number">مبلغ واریزی (ریال)</th>
+              <th scope="col" class="text-nowrap">عملیات</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (row of rows(); track row.guid; let i = $index) {
+            @if (editor?.row?.guid === row.guid) {
+            <ng-container [ngTemplateOutlet]="editorRow" [ngTemplateOutletContext]="{ itemNo: i + 1 }" />
+            } @else {
+            <tr>
+              <td>{{ i + 1 }}</td>
+              <td><bdi>{{ row.date }}</bdi></td>
+              <td>{{ row.deposit | number:'1.0-0' }}</td>
+              <td class="text-nowrap">
+                <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy || !!editor"
+                  (click)="editRow(row)">ویرایش</button>
+              </td>
+            </tr>
+            }
+            } @empty {
+            @if (!editor) {
+            <tr>
+              <td colspan="4" class="text-center text-muted py-3">واریزی‌ای ثبت نشده است.</td>
+            </tr>
+            }
+            }
+            @if (editor && !editor.row) {
+            <ng-container [ngTemplateOutlet]="editorRow" [ngTemplateOutletContext]="{ itemNo: null }" />
+            }
+
+            <ng-template #editorRow let-itemNo="itemNo">
+              <tr>
+                <td>{{ itemNo ?? '—' }}</td>
+                <td>
+                  <input type="text" inputmode="numeric" dir="ltr" class="form-control form-control-sm"
+                    formControlName="date" appDateMask [input]="form.controls.date.value" placeholder="سال/ماه/روز"
+                    aria-label="تاریخ" autocomplete="off" required [readOnly]="busy">
+                  @if (form.controls.date.invalid && form.controls.date.touched) {
+                  <small class="text-danger d-block">تاریخ را به صورت ۱۴۰۵/۰۱/۰۱ وارد کنید.</small>
+                  }
+                </td>
+                <td>
+                  <input type="text" inputmode="numeric" class="form-control form-control-sm dossier-number"
+                    formControlName="deposit" mask="separator" thousandSeparator="," decimalMarker="."
+                    [dropSpecialCharacters]="[',']" [inputTransformFn]="stripLeadingZeros"
+                    [outputTransformFn]="toNumber" aria-label="مبلغ واریزی" required [readOnly]="busy">
+                  @if (form.controls.deposit.invalid && form.controls.deposit.touched) {
+                  <small class="text-danger d-block">مبلغ معتبر وارد کنید.</small>
+                  }
+                </td>
+                <td class="text-nowrap">
+                  <button type="submit" class="btn btn-success btn-sm me-1" [disabled]="busy">ذخیره</button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="busy"
+                    (click)="cancelEdit()">انصراف</button>
+                </td>
+              </tr>
+            </ng-template>
+          </tbody>
+
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="2">جمع</th>
+              <td>{{ total() | number:'1.0-0' }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+
+        </table>
+      </div>
+    </div>
+  </section>
+</form>
+
+<div class="card dossier-card">
+  <div class="card-body p-2">
+    <div class="button-list">
+      <app-label-icon-button className="danger" icon="fas fa-times" label="خروج" [disable]="busy"
+        (clicked)="navigateToList()"></app-label-icon-button>
+    </div>
+  </div>
+</div>
