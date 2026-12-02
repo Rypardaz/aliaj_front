@@ -3,251 +3,132 @@
 }
 
 @let busy = (loading$ | async) === true;
-@let editor = editing();
+@let editing = editingGuid();
 
-<section class="card dossier-card" aria-labelledby="deductions-title" [formGroup]="deductionsForm">
+<section class="card dossier-card" aria-labelledby="shipping-estimate-title" [formGroup]="projectForm">
   <div class="card-header">
     <span class="dossier-num" aria-hidden="true">1</span>
-    <h2 id="deductions-title">کسورات کل پروژه</h2>
+    <h2 id="shipping-estimate-title">زمان‌بندی پروژه</h2>
   </div>
   <div class="card-body p-2">
     <div class="row">
-      <div class="col-12 col-md-6 col-xl-4">
-        <div class="mt-1 mb-1">
-          <div class="input-group">
-            <label class="input-group-text" for="receivedDownPayment">پیش‌پرداخت دریافتی</label>
-            <input type="text" id="receivedDownPayment" class="form-control" readonly
-              [value]="receivedDownPayment() | number:'1.0-0'">
-            <span class="input-group-text">ریال</span>
-          </div>
-        </div>
-      </div>
+      <custom-input type="date" label="تاریخ ابلاغ به کارخانه" formControlName="notificationFactoryDate"
+        identity="notificationFactoryDate" size="col-4" placeholder="روز / ماه / سال">
+      </custom-input>
+
+      <custom-input type="date" label="تاریخ اتمام مهندسی" formControlName="engineeringCompletionDate"
+        identity="engineeringCompletionDate" size="col-4" placeholder="روز / ماه / سال">
+      </custom-input>
+
+      <custom-input type="date" label="تاریخ درخواست خرید" formControlName="buyRequestDate"
+        identity="buyRequestDate" size="col-4" placeholder="روز / ماه / سال">
+      </custom-input>
 
       <div class="col-12 col-md-6 col-xl-4">
         <div class="mt-1 mb-1">
           <div class="input-group">
-            <label class="input-group-text" for="insuranceDeposit">سپرده بیمه کل پروژه</label>
-            <input type="text" inputmode="numeric" id="insuranceDeposit" class="form-control"
-              formControlName="insuranceDeposit" mask="separator" thousandSeparator="," decimalMarker="."
-              [dropSpecialCharacters]="[',']" [inputTransformFn]="stripLeadingZeros" [outputTransformFn]="toNumber"
-              placeholder="۰">
-            <span class="input-group-text">ریال</span>
+            <label class="input-group-text" for="materialPurchaseState">وضعیت کلی خرید متریال</label>
+            <input type="text" id="materialPurchaseState" class="form-control" readonly
+              [value]="materialPurchaseStateLabel()">
           </div>
-          @if (deductionsForm.controls.insuranceDeposit.invalid && deductionsForm.controls.insuranceDeposit.touched) {
-          <small class="text-danger d-block">مبلغ سپرده بیمه معتبر نیست.</small>
-          }
+          <small class="text-muted d-block">بر اساس وضعیت خرید متریال اقلام محاسبه می‌شود.</small>
         </div>
       </div>
 
-      <div class="col-12 col-md-6 col-xl-4">
-        <div class="mt-1 mb-1">
-          <div class="input-group">
-            <label class="input-group-text" for="performanceDeposit">سپرده حسن انجام کار کل پروژه</label>
-            <input type="text" inputmode="numeric" id="performanceDeposit" class="form-control"
-              formControlName="performanceDeposit" mask="separator" thousandSeparator="," decimalMarker="."
-              [dropSpecialCharacters]="[',']" [inputTransformFn]="stripLeadingZeros" [outputTransformFn]="toNumber"
-              placeholder="۰">
-            <span class="input-group-text">ریال</span>
-          </div>
-          @if (deductionsForm.controls.performanceDeposit.invalid && deductionsForm.controls.performanceDeposit.touched) {
-          <small class="text-danger d-block">مبلغ سپرده حسن انجام کار معتبر نیست.</small>
-          }
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="card dossier-card" aria-labelledby="shares-title">
-  <div class="card-header">
-    <span class="dossier-num" aria-hidden="true">2</span>
-    <h2 id="shares-title">اقلام و سهم کسورات</h2>
-  </div>
-
-  <div class="card-body p-2">
-    <div class="table-responsive">
-      <table class="table table-bordered table-sm align-middle mb-0">
-        <thead>
-          <tr>
-            <th scope="col" class="text-nowrap">کد کالا</th>
-            <th scope="col" class="text-nowrap">شرح کالا</th>
-            <th scope="col" class="text-nowrap">واحد</th>
-            <th scope="col" class="text-nowrap">تعداد/مقدار</th>
-            <th scope="col" class="text-nowrap">تعداد/مقدار فاکتور شده</th>
-            <th scope="col" class="text-nowrap">تعداد/مقدار باقیمانده</th>
-            <th scope="col" class="text-nowrap">سهم پیش‌دریافت</th>
-            <th scope="col" class="text-nowrap">سهم سپرده بیمه</th>
-            <th scope="col" class="text-nowrap">سهم سپرده حسن انجام کار</th>
-            <th scope="col" class="text-nowrap">مانده قابل دریافت با ارزش افزوده</th>
-            <th scope="col" class="text-nowrap">مبلغ فاکتور با ارزش افزوده</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          @for (summary of summaries(); track summary.product.guid) {
-          <tr>
-            <td><bdi>{{ summary.product.productCode }}</bdi></td>
-            <td>{{ summary.product.productName }}</td>
-            <td>{{ summary.product.unit }}</td>
-            <td>{{ summary.product.qty | number:'1.0-4' }}</td>
-            <td>{{ summary.invoicedQty | number:'1.0-4' }}</td>
-            <td [class.text-danger]="summary.remainingQty < 0">{{ summary.remainingQty | number:'1.0-4' }}</td>
-            <td>{{ summary.downPaymentShare | number:'1.0-0' }}</td>
-            <td>{{ (summary.insuranceShare | number:'1.0-0') ?? '—' }}</td>
-            <td>{{ (summary.performanceShare | number:'1.0-0') ?? '—' }}</td>
-            <td>{{ summary.remainingReceivable | number:'1.0-0' }}</td>
-            <td>{{ summary.invoicedAmount | number:'1.0-0' }}</td>
-          </tr>
-          } @empty {
-          <tr>
-            <td colspan="11" class="text-center text-muted py-3">
-              کالایی برای این پروژه ثبت نشده است؛ ابتدا اقلام پروژه را ثبت کنید.
-            </td>
-          </tr>
-          }
-        </tbody>
-
-        @if (summaries().length) {
-        @let totals = summaryTotals();
-        <tfoot>
-          <tr>
-            <th scope="row" colspan="6">جمع</th>
-            <td>{{ totals.downPaymentShare | number:'1.0-0' }}</td>
-            <td>{{ totals.insuranceShare | number:'1.0-0' }}</td>
-            <td>{{ totals.performanceShare | number:'1.0-0' }}</td>
-            <td>{{ totals.remainingReceivable | number:'1.0-0' }}</td>
-            <td>{{ totals.invoicedAmount | number:'1.0-0' }}</td>
-          </tr>
-        </tfoot>
-        }
-      </table>
+      <custom-input type="date" label="پیش‌بینی تاریخ اتمام پروژه" formControlName="projectCompletionForecast"
+        identity="projectCompletionForecast" size="col-4" placeholder="روز / ماه / سال">
+      </custom-input>
     </div>
   </div>
 </section>
 
 <form [formGroup]="form" (ngSubmit)="saveRow()">
-  <section class="card dossier-card" aria-labelledby="invoices-title">
-
-    <div class="card-header flex-wrap">
-      <span class="dossier-num" aria-hidden="true">3</span>
-      <h2 id="invoices-title">فاکتورهای صادرشده</h2>
-      <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy || !!editor || !products().length"
-        (click)="editRow()">
-        <i class="fas fa-plus" aria-hidden="true"></i>
-        ثبت فاکتور جدید
-      </button>
+  <section class="card dossier-card" aria-labelledby="send-prediction-title">
+    <div class="card-header">
+      <span class="dossier-num" aria-hidden="true">2</span>
+      <h2 id="send-prediction-title">اقلام پروژه</h2>
     </div>
 
     <div class="card-body p-2">
       <div class="table-responsive">
         <table class="table table-bordered table-sm align-middle mb-0">
-
           <thead>
             <tr>
-              <th scope="col" class="text-nowrap invoice-product">کالا</th>
-              <th scope="col" class="text-nowrap invoice-date">تاریخ فاکتور</th>
-              <th scope="col" class="text-nowrap invoice-text">شماره فاکتور</th>
-              <th scope="col" class="text-nowrap invoice-number">تعداد/مقدار فاکتور شده</th>
-              <th scope="col" class="text-nowrap invoice-number">مبلغ فاکتور شده (ریال)</th>
+              <th scope="col" class="text-nowrap">ردیف</th>
+              <th scope="col" class="text-nowrap">کد کالا</th>
+              <th scope="col" class="text-nowrap">شرح کالا</th>
+              <th scope="col" class="text-nowrap">واحد</th>
+              <th scope="col" class="text-nowrap">تعداد</th>
+              <th scope="col" class="text-nowrap prediction-select">وضعیت خرید متریال</th>
+              <th scope="col" class="text-nowrap prediction-date">تاریخ خرید متریال</th>
+              <th scope="col" class="text-nowrap prediction-date">پیش‌بینی تاریخ ارسال</th>
+              <th scope="col" class="text-nowrap prediction-text">آخرین وضعیت</th>
               <th scope="col" class="text-nowrap">عملیات</th>
             </tr>
           </thead>
 
           <tbody>
             @for (row of rows(); track row.guid) {
-            @if (editor?.row?.guid === row.guid) {
-            <ng-container [ngTemplateOutlet]="editorRow" />
-            } @else {
             <tr>
-              <td>{{ productLabel(row.projectDossierProductGuid) }}</td>
-              <td><bdi>{{ row.date }}</bdi></td>
-              <td><bdi>{{ row.no }}</bdi></td>
+              <td>{{ row.itemNo }}</td>
+              <td><bdi>{{ row.productCode }}</bdi></td>
+              <td>{{ row.productName }}</td>
+              <td>{{ row.unit }}</td>
               <td>{{ row.qty | number:'1.0-4' }}</td>
-              <td>{{ row.amount | number:'1.0-0' }}</td>
+
+              @if (editing === row.guid) {
+              <td>
+                <select class="form-select form-select-sm" formControlName="buyState" aria-label="وضعیت خرید متریال">
+                  <option [ngValue]="null">—</option>
+                  @for (state of buyStates; track state.value) {
+                  <option [ngValue]="state.value">{{ state.label }}</option>
+                  }
+                </select>
+              </td>
+              <td>
+                <input type="text" inputmode="numeric" dir="ltr" class="form-control form-control-sm"
+                  formControlName="buyDate" appDateMask [input]="form.controls.buyDate.value" placeholder="سال/ماه/روز"
+                  aria-label="تاریخ خرید متریال" autocomplete="off" [readOnly]="busy">
+                @if (form.controls.buyDate.invalid && form.controls.buyDate.touched) {
+                <small class="text-danger d-block">تاریخ را به صورت ۱۴۰۵/۰۱/۰۱ وارد کنید.</small>
+                }
+              </td>
+              <td>
+                <input type="text" inputmode="numeric" dir="ltr" class="form-control form-control-sm"
+                  formControlName="estimatedShippingDate" appDateMask [input]="form.controls.estimatedShippingDate.value"
+                  placeholder="سال/ماه/روز" aria-label="پیش‌بینی تاریخ ارسال" autocomplete="off" [readOnly]="busy">
+                @if (form.controls.estimatedShippingDate.invalid && form.controls.estimatedShippingDate.touched) {
+                <small class="text-danger d-block">تاریخ را به صورت ۱۴۰۵/۰۱/۰۱ وارد کنید.</small>
+                }
+              </td>
+              <td>
+                <input type="text" class="form-control form-control-sm" formControlName="lastState"
+                  aria-label="آخرین وضعیت" maxlength="500" [readOnly]="busy">
+              </td>
               <td class="text-nowrap">
-                <button type="button" class="btn btn-outline-primary btn-sm me-1" [disabled]="busy || !!editor"
+                <button type="submit" class="btn btn-success btn-sm me-1" [disabled]="busy">ذخیره</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="busy"
+                  (click)="cancelEdit()">انصراف</button>
+              </td>
+              } @else {
+              <td>{{ buyStateLabel(row.buyState) }}</td>
+              <td><bdi>{{ row.buyDate || '—' }}</bdi></td>
+              <td><bdi>{{ row.estimatedShippingDate || '—' }}</bdi></td>
+              <td>{{ row.lastState || '—' }}</td>
+              <td class="text-nowrap">
+                <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy || !!editing"
                   (click)="editRow(row)">ویرایش</button>
-                <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="busy || !!editor"
-                  (click)="deleteRow(row)">حذف</button>
+              </td>
+              }
+            </tr>
+            } @empty {
+            <tr>
+              <td colspan="10" class="text-center text-muted py-3">
+                کالایی برای این پروژه ثبت نشده است؛ ابتدا اقلام پروژه را ثبت کنید.
               </td>
             </tr>
             }
-            } @empty {
-            @if (!editor) {
-            <tr>
-              <td colspan="6" class="text-center text-muted py-3">فاکتوری ثبت نشده است.</td>
-            </tr>
-            }
-            }
-            @if (editor && !editor.row) {
-            <ng-container [ngTemplateOutlet]="editorRow" />
-            }
-
-            <ng-template #editorRow>
-              <tr>
-                <td>
-                  <select class="form-select form-select-sm" formControlName="projectDossierProductGuid"
-                    aria-label="کالا" required>
-                    <option [ngValue]="null" disabled>انتخاب کالا…</option>
-                    @for (product of products(); track product.guid) {
-                    <option [ngValue]="product.guid">{{ product.productCode }} — {{ product.productName }}</option>
-                    }
-                  </select>
-                  @if (form.controls.projectDossierProductGuid.invalid && form.controls.projectDossierProductGuid.touched) {
-                  <small class="text-danger d-block">کالا را انتخاب کنید.</small>
-                  }
-                </td>
-                <td>
-                  <input type="text" inputmode="numeric" dir="ltr" class="form-control form-control-sm"
-                    formControlName="date" appDateMask [input]="form.controls.date.value" placeholder="سال/ماه/روز"
-                    aria-label="تاریخ فاکتور" autocomplete="off" required [readOnly]="busy">
-                  @if (form.controls.date.invalid && form.controls.date.touched) {
-                  <small class="text-danger d-block">تاریخ را به صورت ۱۴۰۵/۰۱/۰۱ وارد کنید.</small>
-                  }
-                </td>
-                <td>
-                  <input type="text" class="form-control form-control-sm" formControlName="no"
-                    aria-label="شماره فاکتور" maxlength="50" required [readOnly]="busy">
-                  @if (form.controls.no.invalid && form.controls.no.touched) {
-                  <small class="text-danger d-block">شماره فاکتور را وارد کنید.</small>
-                  }
-                </td>
-                <td>
-                  <input type="number" class="form-control form-control-sm dossier-number" formControlName="qty"
-                    aria-label="تعداد/مقدار فاکتور شده" step="any" min="0" required [readOnly]="busy">
-                  @if (form.controls.qty.invalid && form.controls.qty.touched) {
-                  <small class="text-danger d-block">مقدار معتبر وارد کنید.</small>
-                  } @else if (exceedsQty()) {
-                  <small class="text-danger d-block">از مقدار کالا در قرارداد بیشتر می‌شود.</small>
-                  }
-                </td>
-                <td>
-                  <input type="text" inputmode="numeric" class="form-control form-control-sm dossier-number"
-                    formControlName="amount" mask="separator" thousandSeparator="," decimalMarker="."
-                    [dropSpecialCharacters]="[',']" [inputTransformFn]="stripLeadingZeros"
-                    [outputTransformFn]="toNumber" aria-label="مبلغ فاکتور شده" required [readOnly]="busy">
-                  @if (form.controls.amount.invalid && form.controls.amount.touched) {
-                  <small class="text-danger d-block">مبلغ معتبر وارد کنید.</small>
-                  }
-                </td>
-                <td class="text-nowrap">
-                  <button type="submit" class="btn btn-success btn-sm me-1" [disabled]="busy">ذخیره</button>
-                  <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="busy"
-                    (click)="cancelEdit()">انصراف</button>
-                </td>
-              </tr>
-            </ng-template>
           </tbody>
-
-          <tfoot>
-            <tr>
-              <th scope="row" colspan="3">جمع</th>
-              <td>{{ invoiceTotals().qty | number:'1.0-4' }}</td>
-              <td>{{ invoiceTotals().amount | number:'1.0-0' }}</td>
-              <td></td>
-            </tr>
-          </tfoot>
-
         </table>
       </div>
     </div>
@@ -257,8 +138,8 @@
 <div class="card dossier-card">
   <div class="card-body p-2">
     <div class="button-list">
-      <app-label-icon-button className="success" icon="fa fa-check" label="ذخیره" [disable]="busy || !!editor"
-        (clicked)="saveDeductions()"></app-label-icon-button>
+      <app-label-icon-button className="success" icon="fa fa-check" label="ذخیره" [disable]="busy || !!editing"
+        (clicked)="saveProject()"></app-label-icon-button>
 
       <app-label-icon-button className="danger" icon="fas fa-times" label="انصراف" [disable]="busy"
         (clicked)="navigateToList()"></app-label-icon-button>
