@@ -3,6 +3,7 @@ import { HttpService } from "../../framework-services/http.service"
 import { ServiceBase } from "../../framework-services/service.base"
 import type { ContractInfoCommand } from "./contract-info-ops/contract-info-command"
 import type { CostSummaryCommand } from "./cost-calculation-ops/cost-summary-command"
+import type { InvoiceDeductionsCommand } from "./invoice-ops/invoice-deductions-command"
 
 @Injectable({
   providedIn: 'root'
@@ -28,7 +29,7 @@ export class ProjectDossierService extends ServiceBase {
     return this.httpService.post(path, command)
   }
 
-  editInvoice(command) {
+  editInvoice(command: InvoiceDeductionsCommand) {
     const path = `${this.baseUrl}/EditInvoice`
     return this.httpService.post(path, command)
   }

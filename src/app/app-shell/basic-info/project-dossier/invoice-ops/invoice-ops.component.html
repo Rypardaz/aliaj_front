@@ -33,6 +33,9 @@
               placeholder="۰">
             <span class="input-group-text">ریال</span>
           </div>
+          @if (deductionsForm.controls.insuranceDeposit.invalid && deductionsForm.controls.insuranceDeposit.touched) {
+          <small class="text-danger d-block">مبلغ سپرده بیمه معتبر نیست.</small>
+          }
         </div>
       </div>
 
@@ -46,6 +49,9 @@
               placeholder="۰">
             <span class="input-group-text">ریال</span>
           </div>
+          @if (deductionsForm.controls.performanceDeposit.invalid && deductionsForm.controls.performanceDeposit.touched) {
+          <small class="text-danger d-block">مبلغ سپرده حسن انجام کار معتبر نیست.</small>
+          }
         </div>
       </div>
     </div>
@@ -251,7 +257,10 @@
 <div class="card dossier-card">
   <div class="card-body p-2">
     <div class="button-list">
-      <app-label-icon-button className="danger" icon="fas fa-times" label="خروج" [disable]="busy"
+      <app-label-icon-button className="success" icon="fa fa-check" label="ذخیره" [disable]="busy || !!editor"
+        (clicked)="saveDeductions()"></app-label-icon-button>
+
+      <app-label-icon-button className="danger" icon="fas fa-times" label="انصراف" [disable]="busy"
         (clicked)="navigateToList()"></app-label-icon-button>
     </div>
   </div>

@@ -12,6 +12,7 @@ import type { ProductRow } from '../product-ops/product-model'
 import { ProductService } from '../product-ops/product.service'
 import { ProjectDetails, ProjectDetailsCardComponent } from '../project-details-card/project-details-card.component'
 import { ProjectDossierService } from '../project-dossier.service'
+import type { InvoiceDeductionsCommand } from './invoice-deductions-command'
 import type { EditInvoiceCommand, InvoiceCommand, InvoiceRow } from './invoice-model'
 import { InvoiceService, sortByDate } from './invoice.service'
 
@@ -156,9 +157,10 @@ export class InvoiceOpsComponent extends AppSharedDataComponent {
     this.receivedDownPayment.set(0)
     this.rows.set([])
     this.editing.set(null)
+    this.deductionsForm.reset()
 
     const [details, products, deposits, rows] = await Promise.all([
-      this.execute(this.projectDossierService.getForEdit<ProjectDetails>(guid)),
+      this.execute(this.projectDossierService.getForEdit<ProjectDetails & Partial<InvoiceDeductionsCommand>>(guid)),
       this.execute(this.productService.getForProject(guid)),
       this.execute(this.depositService.getForProject(guid)),
       this.execute(this.invoiceService.getForProject(guid))
@@ -166,6 +168,10 @@ export class InvoiceOpsComponent extends AppSharedDataComponent {
     if (this.project !== project) return
 
     this.projectDetails.set(details ?? null)
+    this.deductionsForm.reset({
+      insuranceDeposit: details?.insuranceDeposit ?? null,
+      performanceDeposit: details?.performanceDeposit ?? null
+    })
     this.products.set(products ?? [])
     this.receivedDownPayment.set((deposits ?? []).reduce((sum, deposit) => sum + deposit.deposit, 0))
     this.rows.set(rows ?? [])
@@ -239,6 +245,30 @@ export class InvoiceOpsComponent extends AppSharedDataComponent {
     if (result === undefined || this.project !== project) return
 
     this.rows.update(rows => rows.filter(item => item.guid !== row.guid))
+    this.notificationService.succeded()
+  }
+
+  protected async saveDeductions(): Promise<void> {
+    const project = this.project
+    if (!project || this.loading$.value) return
+
+    this.deductionsForm.markAllAsTouched()
+    if (this.deductionsForm.invalid) {
+      this.notificationService.error('لطفاً مقادیر مشخص‌شده را به درستی وارد کنید.')
+      return
+    }
+
+    const { insuranceDeposit, performanceDeposit } = this.deductionsForm.getRawValue()
+    const command: InvoiceDeductionsCommand = {
+      guid: project.guid,
+      insuranceDeposit: this.toNumber(insuranceDeposit),
+      performanceDeposit: this.toNumber(performanceDeposit)
+    }
+
+    const result = await this.executeWithLoading(this.projectDossierService.editInvoice(command))
+    if (result === undefined || this.project !== project) return
+
+    this.deductionsForm.markAsPristine()
     this.notificationService.succeded()
   }
 
