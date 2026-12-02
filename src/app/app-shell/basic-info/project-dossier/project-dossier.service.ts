@@ -33,4 +33,9 @@ export class ProjectDossierService extends ServiceBase {
     const path = `${this.baseUrl}/EditInvoice`
     return this.httpService.post(path, command)
   }
+
+  editShippingEstimate(command) {
+    const path = `${this.baseUrl}/EditShippingEstimate`
+    return this.httpService.post(path, command)
+  }
 }

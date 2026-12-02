@@ -17,4 +17,9 @@ export class ProductService extends ServiceBase {
         .sort((a, b) => a.itemNo - b.itemNo))
     )
   }
+
+  setSendPrediction(command) {
+    const path = `${this.baseUrl}/SetSendPrediction`
+    return this.httpService.post(path, command)
+  }
 }
