@@ -2,3 +2,139 @@
 <app-project-details-card [details]="details" />
 }
 
+@let busy = (loading$ | async) === true;
+@let editor = editing();
+
+<form [formGroup]="form" (ngSubmit)="saveRow()">
+  <section class="card dossier-card" aria-labelledby="products-title">
+
+    <div class="card-header flex-wrap">
+      <span class="dossier-num" aria-hidden="true">1</span>
+      <h2 id="products-title">محصولات پروژه</h2>
+      <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy || !!editor" (click)="editRow()">
+        <i class="fas fa-plus" aria-hidden="true"></i>
+        افزودن محصول
+      </button>
+    </div>
+
+    <div class="card-body p-2">
+      <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle mb-0">
+
+          <thead>
+            <tr>
+              <th scope="col" class="text-nowrap">ردیف</th>
+              <th scope="col" class="text-nowrap product-text">کد محصول</th>
+              <th scope="col" class="text-nowrap product-text">نام محصول</th>
+              <th scope="col" class="text-nowrap">واحد</th>
+              <th scope="col" class="text-nowrap product-number">مقدار</th>
+              <th scope="col" class="text-nowrap product-number">قیمت واحد (ریال)</th>
+              <th scope="col" class="text-nowrap">مبلغ (ریال)</th>
+              <th scope="col" class="text-nowrap">عملیات</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (row of rows(); track row.guid) {
+            @if (editor?.row?.guid === row.guid) {
+            <ng-container [ngTemplateOutlet]="editorRow" [ngTemplateOutletContext]="{ itemNo: row.itemNo }" />
+            } @else {
+            <tr>
+              <td>{{ row.itemNo }}</td>
+              <td><bdi>{{ row.productCode }}</bdi></td>
+              <td>{{ row.productName }}</td>
+              <td>{{ row.unit }}</td>
+              <td>{{ row.qty | number:'1.0-4' }}</td>
+              <td>{{ row.fee | number:'1.0-0' }}</td>
+              <td>{{ row.amount | number:'1.0-0' }}</td>
+              <td class="text-nowrap">
+                <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy || !!editor"
+                  (click)="editRow(row)">ویرایش</button>
+              </td>
+            </tr>
+            }
+            } @empty {
+            @if (!editor) {
+            <tr>
+              <td colspan="8" class="text-center text-muted py-3">محصولی ثبت نشده است.</td>
+            </tr>
+            }
+            }
+            @if (editor && !editor.row) {
+            <ng-container [ngTemplateOutlet]="editorRow" [ngTemplateOutletContext]="{ itemNo: null }" />
+            }
+
+            <ng-template #editorRow let-itemNo="itemNo">
+              <tr>
+                <td>{{ itemNo ?? '—' }}</td>
+                <td>
+                  <input type="text" class="form-control form-control-sm" formControlName="productCode"
+                    aria-label="کد محصول" maxlength="50" required [readOnly]="busy">
+                  @if (form.controls.productCode.invalid && form.controls.productCode.touched) {
+                  <small class="text-danger d-block">کد محصول را وارد کنید.</small>
+                  }
+                </td>
+                <td>
+                  <input type="text" class="form-control form-control-sm" formControlName="productName"
+                    aria-label="نام محصول" maxlength="200" required [readOnly]="busy">
+                  @if (form.controls.productName.invalid && form.controls.productName.touched) {
+                  <small class="text-danger d-block">نام محصول را وارد کنید.</small>
+                  }
+                </td>
+                <td>
+                  <input type="text" class="form-control form-control-sm" formControlName="unit" aria-label="واحد"
+                    maxlength="50" required [readOnly]="busy">
+                  @if (form.controls.unit.invalid && form.controls.unit.touched) {
+                  <small class="text-danger d-block">واحد را وارد کنید.</small>
+                  }
+                </td>
+                <td>
+                  <input type="number" class="form-control form-control-sm dossier-number" formControlName="qty"
+                    aria-label="مقدار" step="any" min="0" required [readOnly]="busy">
+                  @if (form.controls.qty.invalid && form.controls.qty.touched) {
+                  <small class="text-danger d-block">مقدار معتبر وارد کنید.</small>
+                  }
+                </td>
+                <td>
+                  <input type="text" inputmode="numeric" class="form-control form-control-sm dossier-number"
+                    formControlName="fee" mask="separator" thousandSeparator="," decimalMarker="."
+                    [dropSpecialCharacters]="[',']" [inputTransformFn]="stripLeadingZeros"
+                    [outputTransformFn]="toNumber" aria-label="قیمت واحد" required [readOnly]="busy">
+                  @if (form.controls.fee.invalid && form.controls.fee.touched) {
+                  <small class="text-danger d-block">قیمت معتبر وارد کنید.</small>
+                  }
+                </td>
+                <td>{{ (previewAmount() | number:'1.0-0') ?? '—' }}</td>
+                <td class="text-nowrap">
+                  <button type="submit" class="btn btn-success btn-sm me-1" [disabled]="busy">ذخیره</button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="busy"
+                    (click)="cancelEdit()">انصراف</button>
+                </td>
+              </tr>
+            </ng-template>
+          </tbody>
+
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="4">جمع</th>
+              <td>{{ totals().qty | number:'1.0-4' }}</td>
+              <td></td>
+              <td>{{ totals().amount | number:'1.0-0' }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+
+        </table>
+      </div>
+    </div>
+  </section>
+</form>
+
+<div class="card dossier-card">
+  <div class="card-body p-2">
+    <div class="button-list">
+      <app-label-icon-button className="danger" icon="fas fa-times" label="خروج" [disable]="busy"
+        (clicked)="navigateToList()"></app-label-icon-button>
+    </div>
+  </div>
+</div>

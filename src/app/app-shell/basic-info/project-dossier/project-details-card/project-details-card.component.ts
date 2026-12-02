@@ -29,6 +29,7 @@ export class ProjectDetailsCardComponent {
     { name: 'taskMasterName', label: 'کارفرما', icon: 'fas fa-user-tie' },
     { name: 'saleDepartmentName', label: 'واحد فروش', icon: 'fas fa-store' },
     { name: 'projectTypeName', label: 'نوع پروژه', icon: 'fas fa-project-diagram' },
-    { name: 'applicationTypeName', label: 'نوع اپلیکیشن', icon: 'fas fa-th-large' }
+    { name: 'contractAmount', label: 'مبلغ قرارداد', icon: 'fas fa-th-large' },
+    { name: 'downPaymentAmount', label: 'مبلغ پیش پرداخت', icon: 'fas fa-th-large' }
   ] as const
 }
