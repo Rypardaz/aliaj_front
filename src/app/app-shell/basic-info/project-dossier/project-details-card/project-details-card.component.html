@@ -20,7 +20,11 @@
         <span class="summary-fact-icon" aria-hidden="true"><i [class]="field.icon"></i></span>
         <div class="summary-fact-text">
           <dt>{{ field.label }}</dt>
-          <dd [class.is-empty]="!value">{{ value || 'ثبت نشده' }}</dd>
+          @if (field.money) {
+            <dd [class.is-empty]="value == null || value === ''">{{ (value | number:'1.0-0') ?? 'ثبت نشده' }}</dd>
+          } @else {
+            <dd [class.is-empty]="!value">{{ value || 'ثبت نشده' }}</dd>
+          }
         </div>
       </div>
     }
