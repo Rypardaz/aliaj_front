@@ -513,27 +513,104 @@
         <ul class="nav flex-column">
           <li class="nav-item">
             <a class="nav-link" routerLink="/basic-info/pmis/project-dossier" routerLinkActive="router-link-active"
-              ariaCurrentWhenActive="page"> پرونده پروژه </a>
+              ariaCurrentWhenActive="page">پرونده پروژه</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" routerLink="/basic-info/pmis/tender-inquiry" routerLinkActive="router-link-active"
-              ariaCurrentWhenActive="page"> استعلام / مناقصه </a>
+            <button type="button" class="nav-link submenu-toggle" (click)="toggleSubmenu('pm-sales')"
+              [attr.aria-expanded]="isSubmenuOpen('pm-sales')" aria-controls="pm-sales">
+              <span>فروش</span>
+              <i class="ri-arrow-down-s-line disclosure-arrow" aria-hidden="true"></i>
+            </button>
+            <div class="submenu" id="pm-sales" [hidden]="!isSubmenuOpen('pm-sales')" routerLinkActive="has-active-route"
+              (isActiveChange)="onSubmenuActive('pm-sales', $event)">
+              <ul class="nav-second-level">
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/basic-info/pmis/tender-inquiry" routerLinkActive="router-link-active"
+                    ariaCurrentWhenActive="page">استعلام / مناقصه</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/basic-info/pmis/contract-info" routerLinkActive="router-link-active"
+                    ariaCurrentWhenActive="page">قرارداد</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/basic-info/pmis/cost-calculation"
+                    routerLinkActive="router-link-active" ariaCurrentWhenActive="page">محاسبه هزینه‌های پروژه</a>
+                </li>
+              </ul>
+            </div>
           </li>
           <li class="nav-item">
-            <a class="nav-link" routerLink="/basic-info/pmis/contract-info" routerLinkActive="router-link-active"
-              ariaCurrentWhenActive="page"> قرارداد </a>
+            <button type="button" class="nav-link submenu-toggle" (click)="toggleSubmenu('pm-finance')"
+              [attr.aria-expanded]="isSubmenuOpen('pm-finance')" aria-controls="pm-finance">
+              <span>مالی</span>
+              <i class="ri-arrow-down-s-line disclosure-arrow" aria-hidden="true"></i>
+            </button>
+            <div class="submenu" id="pm-finance" [hidden]="!isSubmenuOpen('pm-finance')"
+              routerLinkActive="has-active-route" (isActiveChange)="onSubmenuActive('pm-finance', $event)">
+              <ul class="nav-second-level">
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/basic-info/pmis/product" routerLinkActive="router-link-active"
+                    ariaCurrentWhenActive="page">ثبت اقلام پروژه</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/basic-info/pmis/deposit" routerLinkActive="router-link-active"
+                    ariaCurrentWhenActive="page">پیش‌دریافت</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/basic-info/pmis/invoice-deductions"
+                    routerLinkActive="router-link-active" ariaCurrentWhenActive="page">صورت‌وضعیت و کسورات پروژه</a>
+                </li>
+              </ul>
+            </div>
           </li>
           <li class="nav-item">
-            <a class="nav-link" routerLink="/basic-info/pmis/cost-calculation" routerLinkActive="router-link-active"
-              ariaCurrentWhenActive="page"> محاسبه هزینه پروژه </a>
+            <button type="button" class="nav-link submenu-toggle" (click)="toggleSubmenu('pm-project-control')"
+              [attr.aria-expanded]="isSubmenuOpen('pm-project-control')" aria-controls="pm-project-control">
+              <span>کنترل پروژه</span>
+              <i class="ri-arrow-down-s-line disclosure-arrow" aria-hidden="true"></i>
+            </button>
+            <div class="submenu" id="pm-project-control" [hidden]="!isSubmenuOpen('pm-project-control')"
+              routerLinkActive="has-active-route" (isActiveChange)="onSubmenuActive('pm-project-control', $event)">
+              <ul class="nav-second-level">
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/basic-info/pmis/shipment-forecast"
+                    routerLinkActive="router-link-active" ariaCurrentWhenActive="page">پیش‌بینی ارسال — ساخت، هاردفیس و
+                    نفت‌وگاز</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/basic-info/pmis/roller-shipment-forecast"
+                    routerLinkActive="router-link-active" ariaCurrentWhenActive="page">پیش‌بینی ارسال — غلتک</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/basic-info/pmis/pre-execution-cost"
+                    routerLinkActive="router-link-active" ariaCurrentWhenActive="page">محاسبه هزینه — قبل از اجرا</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/basic-info/pmis/actual-cost" routerLinkActive="router-link-active"
+                    ariaCurrentWhenActive="page">محاسبه هزینه‌های واقعی</a>
+                </li>
+              </ul>
+            </div>
           </li>
           <li class="nav-item">
-            <a class="nav-link" routerLink="/basic-info/pmis/product" routerLinkActive="router-link-active"
-              ariaCurrentWhenActive="page"> اقلام پروژه </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" routerLink="/basic-info/pmis/deposit" routerLinkActive="router-link-active"
-              ariaCurrentWhenActive="page"> پیش دریافت </a>
+            <button type="button" class="nav-link submenu-toggle" (click)="toggleSubmenu('pm-production')"
+              [attr.aria-expanded]="isSubmenuOpen('pm-production')" aria-controls="pm-production">
+              <span>تولید</span>
+              <i class="ri-arrow-down-s-line disclosure-arrow" aria-hidden="true"></i>
+            </button>
+            <div class="submenu" id="pm-production" [hidden]="!isSubmenuOpen('pm-production')"
+              routerLinkActive="has-active-route" (isActiveChange)="onSubmenuActive('pm-production', $event)">
+              <ul class="nav-second-level">
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/basic-info/pmis/project-card" routerLinkActive="router-link-active"
+                    ariaCurrentWhenActive="page">متریال مصرفی پروژه (کارت پروژه)</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" routerLink="/basic-info/pmis/material-cost" routerLinkActive="router-link-active"
+                    ariaCurrentWhenActive="page">بهای تمام شده متریال مصرفی</a>
+                </li>
+              </ul>
+            </div>
           </li>
         </ul>
       </div>

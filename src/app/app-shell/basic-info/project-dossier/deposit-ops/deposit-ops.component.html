@@ -4,16 +4,17 @@
 
 @let busy = (loading$ | async) === true;
 @let editor = editing();
+@let capAmount = cap();
 
 <form [formGroup]="form" (ngSubmit)="saveRow()">
   <section class="card dossier-card" aria-labelledby="deposits-title">
 
     <div class="card-header flex-wrap">
       <span class="dossier-num" aria-hidden="true">1</span>
-      <h2 id="deposits-title">واریزی‌های پروژه</h2>
+      <h2 id="deposits-title">دریافتی‌ها</h2>
       <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy || !!editor" (click)="editRow()">
         <i class="fas fa-plus" aria-hidden="true"></i>
-        افزودن واریزی
+        ثبت دریافتی جدید
       </button>
     </div>
 
@@ -23,57 +24,58 @@
 
           <thead>
             <tr>
-              <th scope="col" class="text-nowrap">ردیف</th>
-              <th scope="col" class="text-nowrap deposit-date">تاریخ</th>
-              <th scope="col" class="text-nowrap deposit-number">مبلغ واریزی (ریال)</th>
+              <th scope="col" class="text-nowrap deposit-number">مبلغ دریافتی (ریال)</th>
+              <th scope="col" class="text-nowrap deposit-date">تاریخ دریافت</th>
               <th scope="col" class="text-nowrap">عملیات</th>
             </tr>
           </thead>
 
           <tbody>
-            @for (row of rows(); track row.guid; let i = $index) {
+            @for (row of rows(); track row.guid) {
             @if (editor?.row?.guid === row.guid) {
-            <ng-container [ngTemplateOutlet]="editorRow" [ngTemplateOutletContext]="{ itemNo: i + 1 }" />
+            <ng-container [ngTemplateOutlet]="editorRow" />
             } @else {
             <tr>
-              <td>{{ i + 1 }}</td>
-              <td><bdi>{{ row.date }}</bdi></td>
               <td>{{ row.deposit | number:'1.0-0' }}</td>
+              <td><bdi>{{ row.date }}</bdi></td>
               <td class="text-nowrap">
-                <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy || !!editor"
+                <button type="button" class="btn btn-outline-primary btn-sm me-1" [disabled]="busy || !!editor"
                   (click)="editRow(row)">ویرایش</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="busy || !!editor"
+                  (click)="deleteRow(row)">حذف</button>
               </td>
             </tr>
             }
             } @empty {
             @if (!editor) {
             <tr>
-              <td colspan="4" class="text-center text-muted py-3">واریزی‌ای ثبت نشده است.</td>
+              <td colspan="3" class="text-center text-muted py-3">دریافتی‌ای ثبت نشده است.</td>
             </tr>
             }
             }
             @if (editor && !editor.row) {
-            <ng-container [ngTemplateOutlet]="editorRow" [ngTemplateOutletContext]="{ itemNo: null }" />
+            <ng-container [ngTemplateOutlet]="editorRow" />
             }
 
-            <ng-template #editorRow let-itemNo="itemNo">
+            <ng-template #editorRow>
               <tr>
-                <td>{{ itemNo ?? '—' }}</td>
-                <td>
-                  <input type="text" inputmode="numeric" dir="ltr" class="form-control form-control-sm"
-                    formControlName="date" appDateMask [input]="form.controls.date.value" placeholder="سال/ماه/روز"
-                    aria-label="تاریخ" autocomplete="off" required [readOnly]="busy">
-                  @if (form.controls.date.invalid && form.controls.date.touched) {
-                  <small class="text-danger d-block">تاریخ را به صورت ۱۴۰۵/۰۱/۰۱ وارد کنید.</small>
-                  }
-                </td>
                 <td>
                   <input type="text" inputmode="numeric" class="form-control form-control-sm dossier-number"
                     formControlName="deposit" mask="separator" thousandSeparator="," decimalMarker="."
                     [dropSpecialCharacters]="[',']" [inputTransformFn]="stripLeadingZeros"
-                    [outputTransformFn]="toNumber" aria-label="مبلغ واریزی" required [readOnly]="busy">
+                    [outputTransformFn]="toNumber" aria-label="مبلغ دریافتی" required [readOnly]="busy">
                   @if (form.controls.deposit.invalid && form.controls.deposit.touched) {
                   <small class="text-danger d-block">مبلغ معتبر وارد کنید.</small>
+                  } @else if (exceedsCap()) {
+                  <small class="text-danger d-block">جمع دریافتی‌ها از سقف پیش‌دریافت بیشتر می‌شود.</small>
+                  }
+                </td>
+                <td>
+                  <input type="text" inputmode="numeric" dir="ltr" class="form-control form-control-sm"
+                    formControlName="date" appDateMask [input]="form.controls.date.value" placeholder="سال/ماه/روز"
+                    aria-label="تاریخ دریافت" autocomplete="off" required [readOnly]="busy">
+                  @if (form.controls.date.invalid && form.controls.date.touched) {
+                  <small class="text-danger d-block">تاریخ را به صورت ۱۴۰۵/۰۱/۰۱ وارد کنید.</small>
                   }
                 </td>
                 <td class="text-nowrap">
@@ -87,14 +89,26 @@
 
           <tfoot>
             <tr>
-              <th scope="row" colspan="2">جمع</th>
-              <td>{{ total() | number:'1.0-0' }}</td>
+              <th scope="row">{{ total() | number:'1.0-0' }}</th>
+              <td>آخرین: <bdi>{{ lastDate() ?? '—' }}</bdi></td>
               <td></td>
             </tr>
           </tfoot>
 
         </table>
       </div>
+
+      @if (capAmount == null) {
+      <div class="alert alert-warning py-2 px-3 mt-2 mb-0 small">
+        مبلغ پیش‌دریافت در قرارداد ثبت نشده است؛ سقف دریافتی‌ها قابل کنترل نیست.
+      </div>
+      } @else {
+      <div class="alert py-2 px-3 mt-2 mb-0 small" [class.alert-success]="remaining()! >= 0"
+        [class.alert-danger]="remaining()! < 0">
+        جمع دریافتی نباید از سقف پیش‌دریافت ({{ capAmount | number:'1.0-0' }}) بیشتر شود
+        — مانده: {{ remaining() | number:'1.0-0' }}
+      </div>
+      }
     </div>
   </section>
 </form>
