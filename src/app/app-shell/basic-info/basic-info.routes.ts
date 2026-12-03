@@ -51,6 +51,7 @@ import { ProjectDossierOpsComponent } from './project-dossier/project-dissier-op
 import { TenderInquiryOpsComponent } from './project-dossier/tender-inquiry-ops/tender-inquiry-ops.component'
 import { ContractInfoOpsComponent } from './project-dossier/contract-info-ops/contract-info-ops.component'
 import { CostCalculationOpsComponent } from './project-dossier/cost-calculation-ops/cost-calculation-ops.component'
+import { CostBeforeImplementationOpsComponent } from './project-dossier/cost-before-implementation-ops/cost-before-implementation-ops.component'
 import { ProductOpsComponent } from './project-dossier/product-ops/product-ops.component'
 import { DepositOpsComponent } from './project-dossier/deposit-ops/deposit-ops.component'
 import { InvoiceOpsComponent } from './project-dossier/invoice-ops/invoice-ops.component'
@@ -170,7 +171,10 @@ export const BASIC_INFO_ROUTES: Routes = [
       { path: 'pmis/invoice-deductions/edit/:guid', component: InvoiceOpsComponent },
 
       { path: 'pmis/shipment-forecast', component: ProjectDossierComponent },
-      { path: 'pmis/shipment-forecast/edit/:guid', component: ShipmentEstimateOpsComponent }
+      { path: 'pmis/shipment-forecast/edit/:guid', component: ShipmentEstimateOpsComponent },
+
+      { path: 'pmis/pre-execution-cost', component: ProjectDossierComponent, data: { costCalculation: true, title: 'محاسبه هزینه قبل از اجرا' } },
+      { path: 'pmis/pre-execution-cost/edit/:guid', component: CostBeforeImplementationOpsComponent }
     ]
   }
 ]

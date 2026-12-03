@@ -11,12 +11,19 @@ import { SwalService } from '../../../framework-services/swal.service'
 import { MaterialService } from '../../material/material.service'
 import { ProjectDetails, ProjectDetailsCardComponent } from '../project-details-card/project-details-card.component'
 import { ProjectDossierService } from '../project-dossier.service'
+import { ProjectDossierCostService } from '../cost-calculation-ops/project-dossier-cost.service'
 import { normalizeMaterialGuid } from './project-dossier-cost-model'
 import type {
-  CreateProjectDossierCost, EditProjectDossierCost, MaterialCombo, ProjectDossierCostItemType, ProjectDossierCostRow
+  CreateProjectDossierCostBeforeImplementation as CreateCost,
+  EditProjectDossierCostBeforeImplementation as EditCost,
+  MaterialCombo,
+  ProjectDossierCostBeforeImplementationItemType as CostItemType,
+  ProjectDossierCostBeforeImplementationRow as CostRow
 } from './project-dossier-cost-model'
-import { ProjectDossierCostService } from './project-dossier-cost-before-implementation.service'
-import type { CostSummaryCommand, CostSummaryDetails } from './cost-before-implementation-summary-command'
+import { ProjectDossierCostBeforeImplementationService } from './project-dossier-cost-before-implementation.service'
+import type {
+  CostBeforeImplementationSummaryCommand, CostBeforeImplementationSummaryDetails
+} from './cost-before-implementation-summary-command'
 import { LabelIconButtonComponent } from 'src/app/app-shell/framework-components/custom-buttons/label-icon-button.component';
 
 type CostColumn = {
@@ -25,7 +32,7 @@ type CostColumn = {
 }
 
 type CostSection = {
-  type: ProjectDossierCostItemType
+  type: CostItemType
   title: string
   addLabel: string
   columns: readonly CostColumn[]
@@ -95,24 +102,26 @@ const pipeSizes = [0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8]
   styles: [`
     .cost-material { min-width: 12rem; }
     .cost-number { min-width: 6rem; }
+    .cost-unconfirmed > td { background-color: var(--bs-warning-bg-subtle, #fff8e5); }
   `]
 })
 export class CostBeforeImplementationOpsComponent extends AppSharedDataComponent {
   private readonly fb = inject(FormBuilder)
   private readonly destroyRef = inject(DestroyRef)
   private readonly projectDossierService = inject(ProjectDossierService)
-  private readonly costService = inject(ProjectDossierCostService)
+  private readonly costService = inject(ProjectDossierCostBeforeImplementationService)
+  private readonly projectCostService = inject(ProjectDossierCostService)
   private readonly materialService = inject(MaterialService)
   private readonly swalService = inject(SwalService)
 
   // A new object per load, so in-flight requests can detect that the project was reloaded.
   private project: { guid: string } | null = null
-  private readonly rows = signal<ProjectDossierCostRow[]>([])
+  private readonly rows = signal<CostRow[]>([])
   private readonly materials = signal<MaterialCombo[]>([])
   private readonly materialsByGuid = computed(() => new Map(this.materials().map(material => [material.guid, material])))
 
-  protected readonly projectDetails = signal<(ProjectDetails & CostSummaryDetails) | null>(null)
-  protected readonly editing = signal<{ type: ProjectDossierCostItemType; row?: ProjectDossierCostRow } | null>(null)
+  protected readonly projectDetails = signal<(ProjectDetails & CostBeforeImplementationSummaryDetails) | null>(null)
+  protected readonly editing = signal<{ type: CostItemType; row?: CostRow } | null>(null)
 
   private readonly previousMaterial = computed(() => {
     const row = this.editing()?.row
@@ -141,6 +150,8 @@ export class CostBeforeImplementationOpsComponent extends AppSharedDataComponent
       amountTotal: rows.reduce((total, row) => total + row.amount, 0)
     }
   }))
+  protected readonly rowCount = computed(() => this.rows().length)
+  protected readonly unconfirmedCount = computed(() => this.rows().filter(row => !row.confirmed).length)
 
   private readonly amountValidators = [
     Validators.min(0), Validators.max(Number.MAX_SAFE_INTEGER), Validators.pattern(/^\d+$/)
@@ -206,7 +217,7 @@ export class CostBeforeImplementationOpsComponent extends AppSharedDataComponent
 
   override async ngOnInit(): Promise<void> {
     this.breadcrumbService.reset()
-    this.breadcrumbService.setTitle('محاسبه هزینه پروژه')
+    this.breadcrumbService.setTitle('محاسبه هزینه قبل از اجرا')
 
     this.activatedRoute.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -241,23 +252,62 @@ export class CostBeforeImplementationOpsComponent extends AppSharedDataComponent
     this.summaryForm.reset()
 
     const details = await this.execute(
-      this.projectDossierService.getForEdit<ProjectDetails & CostSummaryDetails>(guid)
+      this.projectDossierService.getForEdit<ProjectDetails & CostBeforeImplementationSummaryDetails>(guid)
     ) ?? null
     if (this.project !== project) return
 
     this.projectDetails.set(details)
     this.summaryForm.reset({
-      otherMaterialCost: details?.otherMaterialCost ?? null,
-      contractingCost: details?.contractingCost ?? null
+      otherMaterialCost: details?.otherMaterialCostBeforImplementation ?? null,
+      contractingCost: details?.contractingCostBeforImplementation ?? null
     })
 
     const rows = await this.execute(this.costService.getForProject(guid))
     if (this.project !== project) return
 
-    this.rows.set(rows ?? [])
+    this.rows.set(rows?.length ? rows : await this.copyProjectCosts(project))
   }
 
-  protected editRow(type: ProjectDossierCostItemType, row?: ProjectDossierCostRow): void {
+  /**
+   * The first time this form is opened for a project, the rows from the project's cost calculation (F2)
+   * are copied in as unconfirmed rows, so the user reviews each one against current prices.
+   */
+  private async copyProjectCosts(project: { guid: string }): Promise<CostRow[]> {
+    const sourceRows = await this.execute(this.projectCostService.getForProject(project.guid)) ?? []
+    const copied: CostRow[] = []
+
+    for (const source of sourceRows) {
+      if (this.project !== project) return []
+      if (!source.materialGuid) continue
+
+      const command: CreateCost = {
+        projectDossierGuid: project.guid,
+        itemType: source.itemType,
+        itemNo: source.itemNo,
+        materialGuid: source.materialGuid,
+        thickness: source.thickness,
+        length: source.length,
+        width: source.width,
+        density: source.density,
+        size: source.size,
+        qty: source.qty,
+        fee: source.fee,
+        amount: source.amount,
+        confirmed: false
+      }
+      const guid = await this.executeWithLoading(this.costService.create<string>(command))
+      if (!guid) break
+
+      copied.push({ ...command, guid, materialCode: source.materialCode, materialName: source.materialName })
+    }
+
+    if (copied.length && this.project === project) {
+      this.notificationService.info('ردیف‌های محاسبه هزینه پروژه بارگذاری شد؛ لطفاً هر ردیف را بررسی و تایید کنید.')
+    }
+    return copied
+  }
+
+  protected editRow(type: CostItemType, row?: CostRow): void {
     this.form.reset(row ?? { density: type === 2 ? 7.85 : null }, { emitEvent: false })
     this.editing.set({ type, row })
   }
@@ -266,11 +316,11 @@ export class CostBeforeImplementationOpsComponent extends AppSharedDataComponent
     this.editing.set(null)
   }
 
-  protected materialName(row: ProjectDossierCostRow): string {
+  protected materialName(row: CostRow): string {
     return this.materialsByGuid().get(row.materialGuid)?.title || row.materialName || row.materialGuid || '—'
   }
 
-  protected materialCode(row: ProjectDossierCostRow): string {
+  protected materialCode(row: CostRow): string {
     return this.materialsByGuid().get(row.materialGuid)?.code || row.materialCode || '—'
   }
 
@@ -349,7 +399,7 @@ export class CostBeforeImplementationOpsComponent extends AppSharedDataComponent
       return
     }
 
-    const command: CreateProjectDossierCost = {
+    const command: CreateCost = {
       projectDossierGuid: project.guid,
       itemType,
       itemNo: row?.itemNo ?? this.rows().reduce(
@@ -363,11 +413,13 @@ export class CostBeforeImplementationOpsComponent extends AppSharedDataComponent
       size: itemType === 3 ? size : null,
       qty,
       fee,
-      amount
+      amount,
+      // Saving a row the user has entered or reviewed counts as confirming it.
+      confirmed: true
     }
 
     const guid = row
-      ? await this.executeWithLoading(this.costService.edit({ ...command, guid: row.guid } satisfies EditProjectDossierCost))
+      ? await this.executeWithLoading(this.costService.edit({ ...command, guid: row.guid } satisfies EditCost))
         .then(result => result === undefined ? undefined : row.guid)
       : await this.executeWithLoading(this.costService.create<string>(command))
     if (!guid || this.project !== project) return
@@ -378,7 +430,22 @@ export class CostBeforeImplementationOpsComponent extends AppSharedDataComponent
     this.notificationService.succeded()
   }
 
-  protected async deleteRow(row: ProjectDossierCostRow): Promise<void> {
+  protected async toggleConfirmed(row: CostRow): Promise<void> {
+    const project = this.project
+    const { materialCode, materialName, materialGuid, ...rest } = row
+    if (!materialGuid) {
+      this.notificationService.error('کالای این ردیف مشخص نیست؛ ابتدا ردیف را ویرایش کنید.')
+      return
+    }
+    const command: EditCost = { ...rest, materialGuid, confirmed: !row.confirmed }
+
+    const result = await this.executeWithLoading(this.costService.edit(command))
+    if (result === undefined || this.project !== project) return
+
+    this.rows.update(rows => rows.map(cost => cost.guid === row.guid ? { ...cost, confirmed: command.confirmed } : cost))
+  }
+
+  protected async deleteRow(row: CostRow): Promise<void> {
     const project = this.project
     const confirmation = await this.swalService.fireSwal('', 'آیا از حذف این ردیف اطمینان دارید؟')
     if (!confirmation.value || this.project !== project) return
@@ -397,24 +464,30 @@ export class CostBeforeImplementationOpsComponent extends AppSharedDataComponent
       return
     }
 
-    const command: CostSummaryCommand = {
+    const { otherMaterialCost, contractingCost } = this.summaryForm.getRawValue()
+    const totals = this.summary()
+    const command: CostBeforeImplementationSummaryCommand = {
       guid: project.guid,
-      ...this.summaryForm.getRawValue(),
-      ...this.summary()
+      weldingWireCostBeforImplementation: totals.weldingWireCost,
+      sheetCostBeforImplementation: totals.sheetCost,
+      pipeCostBeforImplementation: totals.pipeCost,
+      otherMaterialCostBeforImplementation: otherMaterialCost,
+      contractingCostBeforImplementation: contractingCost,
+      totalProjectCostBeforImplementation: totals.totalProjectCost,
+      costToSalesRatioBeforImplementation: totals.costToSalesRatio,
+      weldingWireCostToSalesRatioBeforImplementation: totals.weldingWireCostToSalesRatio,
+      sheetCostToSalesRatioBeforImplementation: totals.sheetCostToSalesRatio,
+      pipeCostToSalesRatioBeforImplementation: totals.pipeCostToSalesRatio
     }
 
-    const result = await this.executeWithLoading(this.projectDossierService.editCost(command))
+    const result = await this.executeWithLoading(this.projectDossierService.editCostBeforeImplementation(command))
     if (result === undefined || this.project !== project) return
 
     this.notificationService.succeded()
     this.summaryForm.markAsPristine()
   }
 
-  protected reloadCosts(): void {
-    void this.loadCosts(this.project.guid)
-  }
-
   protected navigateToList(): void {
-    void this.router.navigateByUrl('/basic-info/pmis/cost-calculation')
+    void this.router.navigateByUrl('/basic-info/pmis/pre-execution-cost')
   }
 }

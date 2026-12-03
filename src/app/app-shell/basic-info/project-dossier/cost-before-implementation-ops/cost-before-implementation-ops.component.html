@@ -1,9 +1,36 @@
+@let busy = (loading$ | async) === true;
+@let editor = editing();
+@let unconfirmed = unconfirmedCount();
+@let totals = summary();
+
 @if (projectDetails(); as details) {
 <app-project-details-card [details]="details" />
 }
 
-@let busy = (loading$ | async) === true;
-@let editor = editing();
+@if (unconfirmed > 0) {
+<div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+  <i class="fas fa-exclamation-triangle fa-lg" aria-hidden="true"></i>
+  <div>
+    <b>{{ unconfirmed }} ردیف هنوز تایید نشده است.</b>
+    تا تایید همه‌ی ردیف‌ها، جمع‌بندی هزینه قابل ثبت نهایی نیست.
+  </div>
+</div>
+} @else if (rowCount() > 0) {
+<div class="alert alert-success d-flex align-items-center gap-2 py-2" role="status">
+  <i class="fas fa-check-circle" aria-hidden="true"></i>
+  همه‌ی ردیف‌ها تایید شده‌اند.
+</div>
+}
+
+@if (totals.costToSalesRatio === null) {
+<div class="alert alert-warning d-flex align-items-center gap-2" role="status">
+  <i class="fas fa-info-circle fa-lg" aria-hidden="true"></i>
+  <div>
+    <b>مبلغ قرارداد ثبت نشده است؛</b>
+    نسبت‌ها پس از ثبت اطلاعات قرارداد محاسبه می‌شوند.
+  </div>
+</div>
+}
 
 <form [formGroup]="form" (ngSubmit)="saveRow()">
   @for (section of sections(); track section.type; let i = $index) {
@@ -31,6 +58,7 @@
                 {{ column.label }}
               </th>
               }
+              <th scope="col" class="text-nowrap text-center">تایید/ویرایش شد</th>
               <th scope="col" class="text-nowrap">عملیات</th>
             </tr>
           </thead>
@@ -40,7 +68,7 @@
             @if (activeEditor?.row?.guid === row.guid) {
             <ng-container [ngTemplateOutlet]="editorRow" />
             } @else {
-            <tr>
+            <tr [class.cost-unconfirmed]="!row.confirmed">
               @for (column of section.columns; track column.field) {
               <td>
                 @switch (column.field) {
@@ -52,6 +80,10 @@
                 }
               </td>
               }
+              <td class="text-center">
+                <input type="checkbox" class="form-check-input" [checked]="row.confirmed" [disabled]="busy || !!editor"
+                  (change)="toggleConfirmed(row)" [attr.aria-label]="'تایید ردیف ' + materialName(row)">
+              </td>
               <td class="text-nowrap">
                 <button type="button" class="btn btn-outline-primary btn-sm me-1" [disabled]="busy || !!editor"
                   (click)="editRow(section.type, row)">ویرایش</button>
@@ -63,7 +95,7 @@
             } @empty {
             @if (!activeEditor) {
             <tr>
-              <td [attr.colspan]="section.columns.length + 1" class="text-center text-muted py-3">
+              <td [attr.colspan]="section.columns.length + 2" class="text-center text-muted py-3">
                 ردیفی ثبت نشده است.
               </td>
             </tr>
@@ -107,8 +139,9 @@
                   @if (column.field === 'qty' && section.type !== 1 && !needsPipeWeight) {
                   {{ (previewQty | number:'1.0-4') ?? '—' }}
                   } @else {
-                  <input type="number" class="form-control form-control-sm dossier-number" [formControlName]="column.field"
-                    [attr.aria-label]="column.label" step="any" min="0" required [readOnly]="busy">
+                  <input type="number" class="form-control form-control-sm dossier-number"
+                    [formControlName]="column.field" [attr.aria-label]="column.label" step="any" min="0" required
+                    [readOnly]="busy">
                   @if (column.field === 'qty' && needsPipeWeight) {
                   <small class="text-muted">برای این ترکیب، وزن را وارد کنید.</small>
                   }
@@ -120,6 +153,7 @@
                   }
                 </td>
                 }
+                <td class="text-center text-muted small">با ذخیره تایید می‌شود</td>
                 <td class="text-nowrap">
                   <button type="submit" class="btn btn-success btn-sm me-1" [disabled]="busy">ذخیره</button>
                   <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="busy"
@@ -140,6 +174,7 @@
               }
               }
               <td></td>
+              <td></td>
             </tr>
           </tfoot>
 
@@ -150,7 +185,6 @@
   }
 </form>
 
-@let totals = summary();
 <form [formGroup]="summaryForm" (ngSubmit)="saveSummary()">
   <section class="card dossier-card" aria-labelledby="cost-summary-title">
     <div class="card-header">
@@ -211,9 +245,6 @@
         }
       </div>
 
-      @if (totals.costToSalesRatio === null) {
-      <small class="text-muted">مبلغ قرارداد ثبت نشده است؛ نسبت‌ها پس از ثبت اطلاعات قرارداد محاسبه می‌شوند.</small>
-      }
     </div>
   </section>
 </form>
@@ -221,8 +252,8 @@
 <div class="card dossier-card">
   <div class="card-body p-2">
     <div class="button-list">
-      <app-label-icon-button className="success" icon="fa fa-check" label="ذخیره" btnType="submit"
-        [disable]="busy || !!editor"></app-label-icon-button>
+      <app-label-icon-button className="success" icon="fa fa-check" label="ذخیره" btnType="button"
+        [disable]="busy || !!editor" (clicked)="saveSummary()"></app-label-icon-button>
 
       <app-label-icon-button className="danger" icon="fas fa-times" label="خروج" [disable]="busy"
         (clicked)="navigateToList()"></app-label-icon-button>

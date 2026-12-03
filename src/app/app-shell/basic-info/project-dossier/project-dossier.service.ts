@@ -2,6 +2,7 @@ import { Injectable } from "@angular/core"
 import { HttpService } from "../../framework-services/http.service"
 import { ServiceBase } from "../../framework-services/service.base"
 import type { ContractInfoCommand } from "./contract-info-ops/contract-info-command"
+import type { CostBeforeImplementationSummaryCommand } from "./cost-before-implementation-ops/cost-before-implementation-summary-command"
 import type { CostSummaryCommand } from "./cost-calculation-ops/cost-summary-command"
 import type { InvoiceDeductionsCommand } from "./invoice-ops/invoice-deductions-command"
 import type { ShippingEstimateCommand } from "./shipment-estimate-ops/shipment-estimate-command"
@@ -40,8 +41,8 @@ export class ProjectDossierService extends ServiceBase {
     return this.httpService.post(path, command)
   }
 
-  editCostBeforeImplementation(command) {
-    const path = `${this.baseUrl}/EditCostBeforImplementation`
+  editCostBeforeImplementation(command: CostBeforeImplementationSummaryCommand) {
+    const path = `${this.baseUrl}/EditCostBeforeImplementation`
     return this.httpService.post(path, command)
   }
 }

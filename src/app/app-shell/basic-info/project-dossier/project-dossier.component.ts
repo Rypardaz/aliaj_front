@@ -71,7 +71,7 @@ export class ProjectDossierComponent extends ModalFormBaseComponent<ProjectDossi
     ]
 
     if (this.isCostCalculation) {
-      this.breadcrumbService.setTitle('محاسبه هزینه پروژه')
+      this.breadcrumbService.setTitle(this.activatedRoute.snapshot.data['title'] ?? 'محاسبه هزینه پروژه')
       await super.ngOnInit()
     }
   }

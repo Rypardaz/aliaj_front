@@ -1,15 +1,16 @@
+// Field names match the backend's EditCostBeforeImplementation command and ProjectDossierViewModel.
 export type CostBeforeImplementationSummaryCommand = {
   guid: string
-  weldingWireCostBeforeImplementation: number | null
-  sheetCostBeforeImplementation: number | null
-  pipeCostBeforeImplementation: number | null
-  otherMaterialCostBeforeImplementation: number | null
-  contractingCostBeforeImplementation: number | null
-  totalProjectCostBeforeImplementation: number | null
-  costBeforeImplementationToSalesRatio: number | null
-  weldingWireCostBeforeImplementationToSalesRatio: number | null
-  sheetCostBeforeImplementationToSalesRatio: number | null
-  pipeCostBeforeImplementationToSalesRatio: number | null
+  weldingWireCostBeforImplementation: number | null
+  sheetCostBeforImplementation: number | null
+  pipeCostBeforImplementation: number | null
+  otherMaterialCostBeforImplementation: number | null
+  contractingCostBeforImplementation: number | null
+  totalProjectCostBeforImplementation: number | null
+  costToSalesRatioBeforImplementation: number | null
+  weldingWireCostToSalesRatioBeforImplementation: number | null
+  sheetCostToSalesRatioBeforImplementation: number | null
+  pipeCostToSalesRatioBeforImplementation: number | null
 }
 
 export type CostBeforeImplementationSummaryDetails = Partial<CostBeforeImplementationSummaryCommand> & {
