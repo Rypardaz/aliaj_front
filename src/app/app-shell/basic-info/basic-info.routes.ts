@@ -52,6 +52,7 @@ import { TenderInquiryOpsComponent } from './project-dossier/tender-inquiry-ops/
 import { ContractInfoOpsComponent } from './project-dossier/contract-info-ops/contract-info-ops.component'
 import { CostCalculationOpsComponent } from './project-dossier/cost-calculation-ops/cost-calculation-ops.component'
 import { CostBeforeImplementationOpsComponent } from './project-dossier/cost-before-implementation-ops/cost-before-implementation-ops.component'
+import { ActualCostOpsComponent } from './project-dossier/actual-cost-ops/actual-cost-ops.component'
 import { ProductOpsComponent } from './project-dossier/product-ops/product-ops.component'
 import { DepositOpsComponent } from './project-dossier/deposit-ops/deposit-ops.component'
 import { InvoiceOpsComponent } from './project-dossier/invoice-ops/invoice-ops.component'
@@ -174,7 +175,10 @@ export const BASIC_INFO_ROUTES: Routes = [
       { path: 'pmis/shipment-forecast/edit/:guid', component: ShipmentEstimateOpsComponent },
 
       { path: 'pmis/pre-execution-cost', component: ProjectDossierComponent, data: { costCalculation: true, title: 'محاسبه هزینه قبل از اجرا' } },
-      { path: 'pmis/pre-execution-cost/edit/:guid', component: CostBeforeImplementationOpsComponent }
+      { path: 'pmis/pre-execution-cost/edit/:guid', component: CostBeforeImplementationOpsComponent },
+
+      { path: 'pmis/actual-cost', component: ProjectDossierComponent, data: { costCalculation: true, title: 'محاسبه هزینه‌های واقعی' } },
+      { path: 'pmis/actual-cost/edit/:guid', component: ActualCostOpsComponent }
     ]
   }
 ]

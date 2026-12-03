@@ -1,4 +1,4 @@
-// Field names match the backend's EditCostBeforeImplementation command and ProjectDossierViewModel.
+// Field names match the backend's EditActualCost command and ProjectDossierViewModel.
 export type ActualCostSummaryCommand = {
   guid: string
   weldingWireActualCost: number | null

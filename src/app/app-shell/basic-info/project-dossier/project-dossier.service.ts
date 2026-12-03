@@ -6,7 +6,7 @@ import type { CostBeforeImplementationSummaryCommand } from "./cost-before-imple
 import type { CostSummaryCommand } from "./cost-calculation-ops/cost-summary-command"
 import type { InvoiceDeductionsCommand } from "./invoice-ops/invoice-deductions-command"
 import type { ShippingEstimateCommand } from "./shipment-estimate-ops/shipment-estimate-command"
-import { ActualCostSummaryCommand } from "./actual-cost-ops/actual-cost-summary-command"
+import type { ActualCostSummaryCommand } from "./actual-cost-ops/actual-cost-summary-command"
 
 @Injectable({
   providedIn: 'root'

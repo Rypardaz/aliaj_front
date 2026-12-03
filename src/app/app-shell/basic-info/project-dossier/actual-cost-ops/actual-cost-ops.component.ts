@@ -11,7 +11,7 @@ import { SwalService } from '../../../framework-services/swal.service'
 import { MaterialService } from '../../material/material.service'
 import { ProjectDetails, ProjectDetailsCardComponent } from '../project-details-card/project-details-card.component'
 import { ProjectDossierService } from '../project-dossier.service'
-import { ProjectDossierCostService } from '../cost-calculation-ops/project-dossier-cost.service'
+import { ProjectDossierCostBeforeImplementationService } from '../cost-before-implementation-ops/project-dossier-cost-before-implementation.service'
 import { normalizeMaterialGuid } from './project-dossier-actual-cost-model'
 import type {
   CreateProjectDossierActualCost as CreateCost,
@@ -110,7 +110,7 @@ export class ActualCostOpsComponent extends AppSharedDataComponent {
   private readonly destroyRef = inject(DestroyRef)
   private readonly projectDossierService = inject(ProjectDossierService)
   private readonly costService = inject(ProjectDossierActualCostService)
-  private readonly projectCostService = inject(ProjectDossierCostService)
+  private readonly costBeforeImplementationService = inject(ProjectDossierCostBeforeImplementationService)
   private readonly materialService = inject(MaterialService)
   private readonly swalService = inject(SwalService)
 
@@ -217,7 +217,7 @@ export class ActualCostOpsComponent extends AppSharedDataComponent {
 
   override async ngOnInit(): Promise<void> {
     this.breadcrumbService.reset()
-    this.breadcrumbService.setTitle('محاسبه هزینه قبل از اجرا')
+    this.breadcrumbService.setTitle('محاسبه هزینه‌های واقعی')
 
     this.activatedRoute.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -265,15 +265,15 @@ export class ActualCostOpsComponent extends AppSharedDataComponent {
     const rows = await this.execute(this.costService.getForProject(guid))
     if (this.project !== project) return
 
-    this.rows.set(rows?.length ? rows : await this.copyProjectCosts(project))
+    this.rows.set(rows?.length ? rows : await this.copyCostsBeforeImplementation(project))
   }
 
   /**
-   * The first time this form is opened for a project, the rows from the project's cost calculation (F2)
-   * are copied in as unconfirmed rows, so the user reviews each one against current prices.
+   * The first time this form is opened for a project, the rows from the project's cost before implementation (F6)
+   * are copied in as unconfirmed rows, so the user reviews each one against the actual purchase prices.
    */
-  private async copyProjectCosts(project: { guid: string }): Promise<CostRow[]> {
-    const sourceRows = await this.execute(this.projectCostService.getForProject(project.guid)) ?? []
+  private async copyCostsBeforeImplementation(project: { guid: string }): Promise<CostRow[]> {
+    const sourceRows = await this.execute(this.costBeforeImplementationService.getForProject(project.guid)) ?? []
     const copied: CostRow[] = []
 
     for (const source of sourceRows) {
@@ -302,7 +302,7 @@ export class ActualCostOpsComponent extends AppSharedDataComponent {
     }
 
     if (copied.length && this.project === project) {
-      this.notificationService.info('ردیف‌های محاسبه هزینه پروژه بارگذاری شد؛ لطفاً هر ردیف را بررسی و تایید کنید.')
+      this.notificationService.info('ردیف‌های محاسبه هزینه قبل از اجرا بارگذاری شد؛ لطفاً هر ردیف را بررسی و تایید کنید.')
     }
     return copied
   }
@@ -488,6 +488,6 @@ export class ActualCostOpsComponent extends AppSharedDataComponent {
   }
 
   protected navigateToList(): void {
-    void this.router.navigateByUrl('/basic-info/pmis/pre-execution-cost')
+    void this.router.navigateByUrl('/basic-info/pmis/actual-cost')
   }
 }
