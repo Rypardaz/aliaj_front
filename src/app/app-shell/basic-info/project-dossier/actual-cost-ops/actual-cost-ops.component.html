@@ -1,0 +1,262 @@
+@let busy = (loading$ | async) === true;
+@let editor = editing();
+@let unconfirmed = unconfirmedCount();
+@let totals = summary();
+
+@if (projectDetails(); as details) {
+<app-project-details-card [details]="details" />
+}
+
+@if (unconfirmed > 0) {
+<div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+  <i class="fas fa-exclamation-triangle fa-lg" aria-hidden="true"></i>
+  <div>
+    <b>{{ unconfirmed }} ردیف هنوز تایید نشده است.</b>
+    تا تایید همه‌ی ردیف‌ها، جمع‌بندی هزینه قابل ثبت نهایی نیست.
+  </div>
+</div>
+} @else if (rowCount() > 0) {
+<div class="alert alert-success d-flex align-items-center gap-2 py-2" role="status">
+  <i class="fas fa-check-circle" aria-hidden="true"></i>
+  همه‌ی ردیف‌ها تایید شده‌اند.
+</div>
+}
+
+@if (totals.costToSalesRatio === null) {
+<div class="alert alert-warning d-flex align-items-center gap-2" role="status">
+  <i class="fas fa-info-circle fa-lg" aria-hidden="true"></i>
+  <div>
+    <b>مبلغ قرارداد ثبت نشده است؛</b>
+    نسبت‌ها پس از ثبت اطلاعات قرارداد محاسبه می‌شوند.
+  </div>
+</div>
+}
+
+<form [formGroup]="form" (ngSubmit)="saveRow()">
+  @for (section of sections(); track section.type; let i = $index) {
+  @let activeEditor = editor?.type === section.type ? editor : null;
+  <section class="card dossier-card" [attr.aria-labelledby]="'cost-section-' + section.type">
+
+    <div class="card-header flex-wrap">
+      <span class="dossier-num" aria-hidden="true">{{ i + 1 }}</span>
+      <h2 [id]="'cost-section-' + section.type">{{ section.title }}</h2>
+      <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy || !!editor"
+        (click)="editRow(section.type)">
+        <i class="fas fa-plus" aria-hidden="true"></i>
+        {{ section.addLabel }}
+      </button>
+    </div>
+
+    <div class="card-body p-2">
+      <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle mb-0">
+
+          <thead>
+            <tr>
+              @for (column of section.columns; track column.field) {
+              <th scope="col" class="text-nowrap" [class.cost-material]="column.field === 'materialGuid'">
+                {{ column.label }}
+              </th>
+              }
+              <th scope="col" class="text-nowrap text-center">تایید/ویرایش شد</th>
+              <th scope="col" class="text-nowrap">عملیات</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (row of section.rows; track row.guid) {
+            @if (activeEditor?.row?.guid === row.guid) {
+            <ng-container [ngTemplateOutlet]="editorRow" />
+            } @else {
+            <tr [class.cost-unconfirmed]="!row.confirmed">
+              @for (column of section.columns; track column.field) {
+              <td>
+                @switch (column.field) {
+                @case ('materialGuid') { {{ materialName(row) }} }
+                @case ('materialCode') { <bdi>{{ materialCode(row) }}</bdi> }
+                @case ('amount') { {{ row.amount | number:'1.0-0' }} }
+                @case ('fee') { {{ row.fee | number:'1.0-0' }} }
+                @default { {{ (row[column.field] | number:'1.0-4') ?? '—' }} }
+                }
+              </td>
+              }
+              <td class="text-center">
+                <input type="checkbox" class="form-check-input" [checked]="row.confirmed" [disabled]="busy || !!editor"
+                  (change)="toggleConfirmed(row)" [attr.aria-label]="'تایید ردیف ' + materialName(row)">
+              </td>
+              <td class="text-nowrap">
+                <button type="button" class="btn btn-outline-primary btn-sm me-1" [disabled]="busy || !!editor"
+                  (click)="editRow(section.type, row)">ویرایش</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="busy || !!editor"
+                  (click)="deleteRow(row)">حذف</button>
+              </td>
+            </tr>
+            }
+            } @empty {
+            @if (!activeEditor) {
+            <tr>
+              <td [attr.colspan]="section.columns.length + 2" class="text-center text-muted py-3">
+                ردیفی ثبت نشده است.
+              </td>
+            </tr>
+            }
+            }
+            @if (activeEditor && !activeEditor.row) {
+            <ng-container [ngTemplateOutlet]="editorRow" />
+            }
+
+            <ng-template #editorRow>
+              <tr>
+                @for (column of section.columns; track column.field) {
+                @let control = form.get(column.field);
+                <td>
+                  @switch (column.field) {
+                  @case ('materialGuid') {
+                  <ng-select [items]="editorMaterials()" bindLabel="title" bindValue="guid"
+                    formControlName="materialGuid" [ariaLabel]="column.label" appendTo="body" placeholder="انتخاب کنید"
+                    [readonly]="busy">
+                  </ng-select>
+                  }
+                  @case ('materialCode') { <bdi>{{ selectedMaterialCode }}</bdi> }
+                  @case ('amount') { {{ (previewAmount | number:'1.0-0') ?? '—' }} }
+                  @case ('fee') {
+                  <input type="text" inputmode="numeric" class="form-control form-control-sm dossier-number"
+                    formControlName="fee" mask="separator" thousandSeparator="," decimalMarker="."
+                    [allowNegativeNumbers]="true" [dropSpecialCharacters]="[',']"
+                    [inputTransformFn]="stripFeeLeadingZeros" [outputTransformFn]="toFeeNumber"
+                    [attr.aria-label]="column.label" [readOnly]="busy" required>
+                  }
+                  @case ('size') {
+                  <select class="form-select form-select-sm dossier-number" formControlName="size"
+                    [attr.aria-label]="column.label" [attr.disabled]="busy ? '' : null" required>
+                    <option [ngValue]="null">انتخاب کنید</option>
+                    @for (size of sizeChoices(); track size) {
+                    <option [ngValue]="size">{{ size }}</option>
+                    }
+                  </select>
+                  }
+                  @default {
+                  @if (column.field === 'qty' && section.type !== 1 && !needsPipeWeight) {
+                  {{ (previewQty | number:'1.0-4') ?? '—' }}
+                  } @else {
+                  <input type="number" class="form-control form-control-sm dossier-number"
+                    [formControlName]="column.field" [attr.aria-label]="column.label" step="any" min="0" required
+                    [readOnly]="busy">
+                  @if (column.field === 'qty' && needsPipeWeight) {
+                  <small class="text-muted">برای این ترکیب، وزن را وارد کنید.</small>
+                  }
+                  }
+                  }
+                  }
+                  @if (control?.invalid && control.touched) {
+                  <small class="text-danger d-block">مقدار معتبر وارد کنید.</small>
+                  }
+                </td>
+                }
+                <td class="text-center text-muted small">با ذخیره تایید می‌شود</td>
+                <td class="text-nowrap">
+                  <button type="submit" class="btn btn-success btn-sm me-1" [disabled]="busy">ذخیره</button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="busy"
+                    (click)="cancelEdit()">انصراف</button>
+                </td>
+              </tr>
+            </ng-template>
+          </tbody>
+
+          <tfoot>
+            <tr>
+              @for (column of section.columns; track column.field) {
+              @switch (column.field) {
+              @case ('materialGuid') { <th scope="row">جمع</th> }
+              @case ('qty') { <td>{{ section.qtyTotal | number:'1.0-4' }}</td> }
+              @case ('amount') { <td>{{ section.amountTotal | number:'1.0-0' }}</td> }
+              @default { <td></td> }
+              }
+              }
+              <td></td>
+              <td></td>
+            </tr>
+          </tfoot>
+
+        </table>
+      </div>
+    </div>
+  </section>
+  }
+</form>
+
+<form [formGroup]="summaryForm" (ngSubmit)="saveSummary()">
+  <section class="card dossier-card" aria-labelledby="cost-summary-title">
+    <div class="card-header">
+      <span class="dossier-num" aria-hidden="true">{{ sections().length + 1 }}</span>
+      <h2 id="cost-summary-title">جمع‌بندی هزینه</h2>
+    </div>
+    <div class="card-body p-2">
+      <div class="row">
+        @for (item of summaryAmounts; track item.field) {
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="mt-1 mb-1">
+            <div class="input-group">
+              <span class="input-group-text">{{ item.label }}</span>
+              <output class="form-control bg-light">{{ totals[item.field] | number:'1.0-0' }}</output>
+              <span class="input-group-text">ریال</span>
+            </div>
+          </div>
+        </div>
+        }
+
+        @for (item of summaryManualFields; track item.name) {
+        @let control = summaryForm.get(item.name);
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="mt-1 mb-1">
+            <div class="input-group">
+              <label class="input-group-text" [for]="item.name">{{ item.label }}</label>
+              <input type="text" [id]="item.name" [formControlName]="item.name" class="form-control" placeholder="۰"
+                currencyMask [options]="currencyOptions" [readOnly]="busy">
+              <span class="input-group-text">ریال</span>
+            </div>
+            @if (control?.invalid && control.touched) {
+            <div class="text-danger mt-1">{{ item.label }} باید عدد صحیح و غیرمنفی باشد.</div>
+            }
+          </div>
+        </div>
+        }
+
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="mt-1 mb-1">
+            <div class="input-group">
+              <span class="input-group-text">جمع هزینه‌های پروژه</span>
+              <output class="form-control bg-light fw-bold">{{ totals.totalProjectCost | number:'1.0-0' }}</output>
+              <span class="input-group-text">ریال</span>
+            </div>
+          </div>
+        </div>
+
+        @for (item of summaryRatios; track item.field) {
+        <div class="col-12 col-md-6 col-xl-6">
+          <div class="mt-1 mb-1">
+            <div class="input-group">
+              <span class="input-group-text">{{ item.label }}</span>
+              <output class="form-control bg-light">{{ (totals[item.field] | number:'1.0-2') ?? '—' }}</output>
+              <span class="input-group-text">٪</span>
+            </div>
+          </div>
+        </div>
+        }
+      </div>
+
+    </div>
+  </section>
+</form>
+
+<div class="card dossier-card">
+  <div class="card-body p-2">
+    <div class="button-list">
+      <app-label-icon-button className="success" icon="fa fa-check" label="ذخیره" btnType="button"
+        [disable]="busy || !!editor" (clicked)="saveSummary()"></app-label-icon-button>
+
+      <app-label-icon-button className="danger" icon="fas fa-times" label="خروج" [disable]="busy"
+        (clicked)="navigateToList()"></app-label-icon-button>
+    </div>
+  </div>
+</div>
