@@ -4,7 +4,7 @@ import { ServiceBase } from "../../framework-services/service.base"
 import type { ContractInfoCommand } from "./contract-info-ops/contract-info-command"
 import type { CostSummaryCommand } from "./cost-calculation-ops/cost-summary-command"
 import type { InvoiceDeductionsCommand } from "./invoice-ops/invoice-deductions-command"
-import type { ShippingEstimateCommand } from "./product-send-prediction-ops/product-send-prediction-command"
+import type { ShippingEstimateCommand } from "./shipment-estimate-ops/shipment-estimate-command"
 
 @Injectable({
   providedIn: 'root'
@@ -37,6 +37,11 @@ export class ProjectDossierService extends ServiceBase {
 
   editShippingEstimate(command: ShippingEstimateCommand) {
     const path = `${this.baseUrl}/EditShippingEstimate`
+    return this.httpService.post(path, command)
+  }
+
+  editCostBeforeImplementation(command) {
+    const path = `${this.baseUrl}/EditCostBeforImplementation`
     return this.httpService.post(path, command)
   }
 }

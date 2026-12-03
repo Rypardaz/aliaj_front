@@ -10,15 +10,15 @@ import { ProductService } from '../product-ops/product.service'
 import { ProjectDetails, ProjectDetailsCardComponent } from '../project-details-card/project-details-card.component'
 import { ProjectDossierService } from '../project-dossier.service'
 import {
-  BUY_STATES, MATERIAL_PURCHASE_STATES, type ProductSendPredictionCommand, type ProductSendPredictionRow,
+  BUY_STATES, MATERIAL_PURCHASE_STATES, type ShipmentEstimateCommand, type ShipmentEstimateRow,
   type ShippingEstimateCommand
-} from './product-send-prediction-command'
+} from './shipment-estimate-command'
 
 const DATE_PATTERN = /^\d{4}\/\d{2}\/\d{2}$/
 
 @Component({
-  selector: 'app-product-send-prediction-ops',
-  templateUrl: './product-send-prediction-ops.component.html',
+  selector: 'app-shipment-estimate-ops',
+  templateUrl: './shipment-estimate-ops.component.html',
   imports: [
     AsyncPipe, DecimalPipe, DateMaskDirective, CustomInputComponent, ProjectDetailsCardComponent,
     ReactiveFormsModule, LabelIconButtonComponent
@@ -29,7 +29,7 @@ const DATE_PATTERN = /^\d{4}\/\d{2}\/\d{2}$/
     .prediction-text { min-width: 12rem; }
   `]
 })
-export class ProductSendPredictionOpsComponent extends AppSharedDataComponent {
+export class ShipmentEstimateOpsComponent extends AppSharedDataComponent {
   private readonly fb = inject(FormBuilder)
   private readonly destroyRef = inject(DestroyRef)
   private readonly projectDossierService = inject(ProjectDossierService)
@@ -40,7 +40,7 @@ export class ProductSendPredictionOpsComponent extends AppSharedDataComponent {
 
   protected readonly buyStates = BUY_STATES
   protected readonly projectDetails = signal<ProjectDetails | null>(null)
-  protected readonly rows = signal<ProductSendPredictionRow[]>([])
+  protected readonly rows = signal<ShipmentEstimateRow[]>([])
   protected readonly editingGuid = signal<string | null>(null)
 
   protected readonly projectForm = this.fb.nonNullable.group({
@@ -73,7 +73,7 @@ export class ProductSendPredictionOpsComponent extends AppSharedDataComponent {
 
   override async ngOnInit(): Promise<void> {
     this.breadcrumbService.reset()
-    this.breadcrumbService.setTitle('پیش‌بینی ارسال — ساخت، هاردفیس و نفت‌وگاز')
+    this.breadcrumbService.setTitle('پیش‌بینی ارسال')
 
     this.activatedRoute.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -101,14 +101,14 @@ export class ProductSendPredictionOpsComponent extends AppSharedDataComponent {
       buyRequestDate: details?.buyRequestDate ?? '',
       projectCompletionForecast: details?.projectCompletionForecast ?? ''
     })
-    this.rows.set((rows ?? []) as ProductSendPredictionRow[])
+    this.rows.set((rows ?? []) as ShipmentEstimateRow[])
   }
 
   protected buyStateLabel(value: number | null | undefined): string {
     return BUY_STATES.find(item => item.value === value)?.label ?? '—'
   }
 
-  protected editRow(row: ProductSendPredictionRow): void {
+  protected editRow(row: ShipmentEstimateRow): void {
     this.form.reset({
       buyState: row.buyState ?? null,
       buyDate: row.buyDate ?? null,
@@ -134,7 +134,7 @@ export class ProductSendPredictionOpsComponent extends AppSharedDataComponent {
     }
 
     const { buyState, buyDate, estimatedShippingDate, lastState } = this.form.getRawValue()
-    const command: ProductSendPredictionCommand = {
+    const command: ShipmentEstimateCommand = {
       guid,
       buyState: buyState ?? null,
       buyDate: buyDate || null,
@@ -142,7 +142,7 @@ export class ProductSendPredictionOpsComponent extends AppSharedDataComponent {
       lastState: lastState?.trim() || null
     }
 
-    const result = await this.executeWithLoading(this.productService.setSendPrediction(command))
+    const result = await this.executeWithLoading(this.productService.setShipmentEstimate(command))
     if (result === undefined || this.project !== project) return
 
     this.rows.update(rows => rows.map(row => row.guid === guid ? { ...row, ...command } : row))

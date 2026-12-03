@@ -1,7 +1,7 @@
 import type { ProductRow } from '../product-ops/product-model'
 
-// Per-product send prediction (پیش‌بینی ارسال). Backend: SetProjectDossierProductSendPrediction.
-export type ProductSendPredictionCommand = {
+// Per-product shipment estimate (پیش‌بینی ارسال). Backend: SetProjectDossierProductSendPrediction.
+export type ShipmentEstimateCommand = {
     guid: string
     buyState: number | null
     buyDate: string | null
@@ -9,7 +9,7 @@ export type ProductSendPredictionCommand = {
     lastState: string | null
 }
 
-export type ProductSendPredictionRow = ProductRow & Partial<Omit<ProductSendPredictionCommand, 'guid'>>
+export type ShipmentEstimateRow = ProductRow & Partial<Omit<ShipmentEstimateCommand, 'guid'>>
 
 // Project-level fields of the shipping estimate. Backend: EditShippingEstimate.
 export type ShippingEstimateCommand = {

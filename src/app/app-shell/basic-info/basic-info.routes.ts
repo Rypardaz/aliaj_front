@@ -54,7 +54,7 @@ import { CostCalculationOpsComponent } from './project-dossier/cost-calculation-
 import { ProductOpsComponent } from './project-dossier/product-ops/product-ops.component'
 import { DepositOpsComponent } from './project-dossier/deposit-ops/deposit-ops.component'
 import { InvoiceOpsComponent } from './project-dossier/invoice-ops/invoice-ops.component'
-import { ProductSendPredictionOpsComponent } from './project-dossier/product-send-prediction-ops/product-send-prediction-ops.component'
+import { ShipmentEstimateOpsComponent } from './project-dossier/shipment-estimate-ops/shipment-estimate-ops.component'
 
 export const BASIC_INFO_ROUTES: Routes = [
   {
@@ -170,7 +170,7 @@ export const BASIC_INFO_ROUTES: Routes = [
       { path: 'pmis/invoice-deductions/edit/:guid', component: InvoiceOpsComponent },
 
       { path: 'pmis/shipment-forecast', component: ProjectDossierComponent },
-      { path: 'pmis/shipment-forecast/edit/:guid', component: ProductSendPredictionOpsComponent }
+      { path: 'pmis/shipment-forecast/edit/:guid', component: ShipmentEstimateOpsComponent }
     ]
   }
 ]
